@@ -44,9 +44,11 @@ test('phase 1 : attaque validée, triche rejetée, protection et contre-attaque'
   assert.equal(alpha.troops, 150);
   assert.equal(r.attacks.length, 1);
 
+  alpha.cd = 0;
   assert.equal(r.launch(alpha, 0, .01), false, 'ratio sous le minimum refusé');
+  alpha.cd = 0;
   assert.equal(r.launch(alpha, 0, 1.5), false, 'ratio supérieur à 100 % refusé');
-  alpha.troops = 0;
+  alpha.cd = 0; alpha.troops = 0; alpha.cd = 0;
   assert.equal(r.launch(alpha, 0, .5), false, 'attaque sans troupes refusée');
 
   r.attacks = []; alpha.troops = 250; alpha.cd = 0; r.tick = 100;
