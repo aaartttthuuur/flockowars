@@ -1,96 +1,116 @@
-<!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07111b"><title>FLOCKO WARS — World domination</title>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flocko Wars</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;700&display=swap">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap');
-:root{color-scheme:dark;--bg:#07111b;--panel:#0d1b29;--panel2:#122538;--line:#263c50;--muted:#91a7ba;--text:#eaf3f8;--cyan:#51d8e8;--gold:#f3c66c;--green:#68dda0;--red:#fa7180}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#19384b,#07111b 60%);color:var(--text);font:14px 'DM Sans',sans-serif;min-height:100vh}button,input{font:inherit}button{border:1px solid var(--line);background:#172b3d;color:var(--text);border-radius:9px;padding:10px 13px;font-weight:800;cursor:pointer;transition:.15s}button:hover{border-color:#5b839c;filter:brightness(1.13)}button:disabled{opacity:.35;cursor:not-allowed}.primary{background:linear-gradient(135deg,#57e0e8,#1686a9);border-color:#57e0e8;color:#06131b}.ghost{background:transparent}.danger{background:#3a2029;border-color:#663744}.topbar{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;border-bottom:1px solid #253b50;background:#081521eF;position:sticky;top:0;z-index:5;backdrop-filter:blur(16px)}.logo{font:900 29px 'Barlow Condensed';letter-spacing:1.6px}.logo span{color:var(--cyan)}.logo small{font:800 9px 'DM Sans';letter-spacing:2px;color:#8da6ba;margin-left:10px}.topright{display:flex;gap:12px;align-items:center}.status{font-size:10px;font-weight:900;letter-spacing:1px;color:var(--green)}.status.off{color:var(--gold)}.shell{max-width:1600px;margin:auto;padding:17px;display:grid;grid-template-columns:230px minmax(420px,1fr) 250px;gap:13px}.panel{background:linear-gradient(145deg,#13283aF2,#0b1926F5);border:1px solid #294258;border-radius:14px;box-shadow:0 14px 40px #0003}.side{padding:15px;height:max-content}.eyebrow{font-size:10px;letter-spacing:1.7px;font-weight:900;color:#89a5bb;text-transform:uppercase;margin-bottom:12px}.stat{display:flex;justify-content:space-between;padding:8px 0;color:#a6bacb;font-size:12px}.stat b{color:#f3f8fc;font-size:14px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px}.divider{height:1px;background:#263d51;margin:13px 0}.objective{padding:11px;background:#0d2b37;border:1px solid #1d5661;border-radius:10px;color:#b8dce2;font-size:11px;line-height:1.6}.objective b{color:#68e4ed}.hint{font-size:11px;color:#90a8bd;line-height:1.6}.heading{display:flex;justify-content:space-between;align-items:center;margin:0 2px 11px}.heading h1{font:800 29px 'Barlow Condensed';letter-spacing:1.2px;margin:0}.sub{font-size:9px;color:#8ea7bc;letter-spacing:1.4px;margin-top:3px}.clock{padding:8px 12px;border:1px solid #6b542f;border-radius:8px;background:#302819;color:var(--gold);font:800 18px 'Barlow Condensed'}.mapframe{position:relative;overflow:hidden;border:1px solid #38546b;border-radius:14px;background:#081a27;box-shadow:0 20px 60px #0006}.mapframe:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,#03101b88)}canvas{width:100%;height:auto;aspect-ratio:1.58;display:block;cursor:crosshair;touch-action:none}.maphud{position:absolute;z-index:2;top:11px;left:11px;right:11px;display:flex;justify-content:space-between;pointer-events:none}.chip{padding:7px 10px;background:#071522e8;border:1px solid #38536a;border-radius:8px;font-size:9px;font-weight:900;letter-spacing:1px;color:#bcd0df}.chip em{font-style:normal;color:var(--green)}.mapfoot{position:absolute;z-index:2;bottom:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}.legend{display:flex;gap:11px;flex-wrap:wrap;padding:8px 10px;border:1px solid #304a60;border-radius:8px;background:#071522e8;color:#bed0df;font-size:9px}.legend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px}.maptools{display:flex;gap:5px;pointer-events:auto}.maptools button{padding:6px 10px;background:#071522e8}.actions{display:flex;gap:7px;margin-top:10px;flex-wrap:wrap}.actions button{flex:1;min-width:80px;font-size:10px}.unit{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #263c50;font-size:11px}.unit span{color:#9cb2c5}.unit b{color:#f0f7fc}.range{width:100%;accent-color:var(--cyan)}.builds{display:grid;grid-template-columns:1fr 1fr;gap:7px}.builds button{text-align:left;font-size:10px;padding:9px}.builds b{display:block;font-size:11px}.builds small{font-size:9px;color:#95aec1}.feed{max-height:160px;overflow:auto}.event{font-size:10px;line-height:1.5;color:#a9bdcd;padding:7px 0;border-bottom:1px solid #24394b}.event b{color:#f1f7fb}.screen{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:18px;background:radial-gradient(ellipse at 50% 0,#1b3d53ed,#050c14f8 70%);overflow:auto}.lobby{width:min(780px,100%);padding:clamp(20px,4vw,36px);border:1px solid #38566e;border-radius:20px;background:linear-gradient(145deg,#142c40,#091725);box-shadow:0 30px 100px #000b}.lobbyhead{display:flex;justify-content:space-between;align-items:center}.lobby h2{font:900 clamp(38px,6vw,54px) 'Barlow Condensed';margin:0;letter-spacing:1.5px}.lobby p{font-size:12px;color:#a5bacb;line-height:1.7;max-width:610px}.field{display:flex;gap:8px;margin:12px 0}.field input{min-width:0;flex:1;padding:12px;background:#071522;border:1px solid #355168;border-radius:9px;color:white;outline:none}.field input:focus{border-color:var(--cyan)}.tabs{display:flex;gap:7px;margin:18px 0 10px;flex-wrap:wrap}.tabs button.active{border-color:var(--cyan);background:#15394a}.tab{padding:16px;border:1px solid #2d485e;border-radius:12px;background:#0a1a29}.rooms{display:grid;gap:8px;max-height:210px;overflow:auto}.room{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;border:1px solid #2c465c;border-radius:9px;background:#102438}.room small{display:block;color:#90a9be;font-size:9px;margin-top:3px}.room strong{font-size:11px}.rules{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:15px 0}.rule{background:#0b1c2b;border:1px solid #2b465c;border-radius:9px;padding:10px}.rule b{font:800 19px 'Barlow Condensed';display:block}.rule small{color:#91a8bb;font-size:9px}.players{display:flex;gap:7px;flex-wrap:wrap;margin:13px 0}.player{border:1px solid #34516a;border-radius:8px;padding:9px 11px;background:#10283a;font-size:10px}.player.ready{border-color:#419b75;color:#79e7b0}.player.host:after{content:' · HÔTE';color:var(--gold);font-size:8px}.lobbyfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;color:#91a8bb;font-size:10px}.hidden{display:none!important}.toast{position:fixed;z-index:30;bottom:20px;left:50%;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#e8f7fb;color:#07131c;padding:11px 16px;border-radius:9px;font-size:11px;font-weight:900;transition:.2s;box-shadow:0 8px 35px #0008}.toast.show{opacity:1;transform:translate(-50%,0)}@media(max-width:1100px){.shell{grid-template-columns:210px minmax(0,1fr)}.right{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px}.right .panel:last-child{grid-column:1/-1}}@media(max-width:700px){.topbar{padding:0 12px}.logo{font-size:23px}.logo small,.status{display:none}.shell{display:flex;flex-direction:column;padding:9px}.heading h1{font-size:24px}.mapframe canvas{aspect-ratio:1.05}.right{display:flex;flex-direction:column}.right .panel:last-child{grid-column:auto}.legend{gap:7px;font-size:8px}.rules{grid-template-columns:repeat(3,1fr)}.lobbyfoot{align-items:flex-start;flex-direction:column}}
-</style></head>
+:root{--bg:#eef4f7;--fg:#12303f;--panel:#ffffff;--line:#bcd0da;--accent:#1d6fa5;--water:#bcd9e6;--land:#f6f9fa;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1a24;--fg:#e3eff5;--panel:#12283a;--line:#26485e;--accent:#5bb4ea;--water:#0d2636;--land:#3d5667}}
+:root[data-theme="dark"]{--bg:#0b1a24;--fg:#e3eff5;--panel:#12283a;--line:#26485e;--accent:#5bb4ea;--water:#0d2636;--land:#3d5667}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font-family:"Bricolage Grotesque",system-ui,sans-serif;display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+h1{font-size:1.25rem;margin:0 8px 0 0}
+.stat b{font-size:1.1rem}
+.ctl{display:flex;align-items:center;gap:8px;margin-left:auto}
+input[type=range]{accent-color:var(--accent);width:140px}
+button{font:inherit;background:var(--accent);color:#fff;border:0;border-radius:6px;padding:6px 12px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+main{flex:1;display:flex;min-height:0}
+#wrap{flex:1;display:flex;align-items:center;justify-content:center;padding:8px;min-width:0}
+canvas{max-width:100%;max-height:100%;width:100%;aspect-ratio:3/2;image-rendering:pixelated;border:1px solid var(--line);cursor:crosshair;touch-action:manipulation}
+aside{width:200px;padding:12px;background:var(--panel);border-left:1px solid var(--line);overflow:auto}
+aside h2{font-size:1rem;margin:0 0 8px}
+.row{display:flex;align-items:center;gap:6px;margin:4px 0;font-size:.9rem}
+.sw{width:12px;height:12px;border-radius:50%;flex:none}
+.row.dead{opacity:.4;text-decoration:line-through}
+#msg{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(5,15,22,.7)}
+#msg div{background:var(--panel);padding:24px 32px;border-radius:10px;text-align:center}
+@media (max-width:700px){main{flex-direction:column}aside{width:auto;border-left:0;border-top:1px solid var(--line)}}
+</style>
+</head>
 <body>
-<header class="topbar"><div class="logo">FLOCKO <span>WARS</span><small>WORLD DOMINATION</small></div><div class="topright"><span class="status off" id="connection">● CONNEXION…</span><button class="ghost" id="openLobby">SALON / LOBBY</button></div></header>
-<main class="shell">
-<aside class="panel side"><div class="eyebrow">État de la nation</div><div class="stat"><span><i class="dot" style="background:#51d8e8"></i>Territoires</span><b id="territories">—</b></div><div class="stat"><span><i class="dot" style="background:#68dda0"></i>Population</span><b id="population">—</b></div><div class="stat"><span><i class="dot" style="background:#f3c66c"></i>Trésor</span><b id="gold">—</b></div><div class="stat"><span><i class="dot" style="background:#fa7180"></i>Armée</span><b id="army">—</b></div><div class="divider"></div><div class="eyebrow">Mission</div><div class="objective" id="objective"><b>Étendez votre empire.</b><br>Conquérez les territoires voisins et dominez le monde.</div><div class="divider"></div><div class="eyebrow">Commandes</div><div class="hint">Sélectionnez un territoire allié, puis une cible adjacente. Faites glisser la carte pour explorer. Utilisez la molette pour zoomer.</div></aside>
-<section><div class="heading"><div><h1>GLOBAL CONFLICT</h1><div class="sub">CARTE DU MONDE · CONQUÊTE EN TEMPS RÉEL</div></div><div class="clock" id="clock">00:00</div></div>
-<div class="mapframe"><div class="maphud"><div class="chip">TERRE <em>● LIVE</em></div><div class="chip" id="phase">EN ATTENTE</div></div><canvas id="world" width="1200" height="760"></canvas><div class="mapfoot"><div class="legend"><span><i style="background:#51d8e8"></i>Vous</span><span><i style="background:#fa7180"></i>Rouge</span><span><i style="background:#f3c66c"></i>Or</span><span><i style="background:#a78bfa"></i>Violet</span><span><i style="background:#68dda0"></i>Vert</span></div><div class="maptools"><button id="zoomOut">−</button><button id="zoomIn">＋</button><button id="resetView">⌖</button></div></div></div>
-<div class="actions"><button class="primary" id="attack">⚔ ATTAQUER</button><button id="split">⇄ DIVISER</button><button id="pause">Ⅱ PAUSE</button><button class="danger" id="leave">QUITTER</button></div></section>
-<aside class="right"><div class="panel side"><div class="eyebrow">Territoire sélectionné</div><div class="unit"><span>Région</span><b id="regionName">Aucune</b></div><div class="unit"><span>Faction</span><b id="regionOwner">—</b></div><div class="unit"><span>Armée</span><b id="regionArmy">—</b></div><div class="unit"><span>Défense</span><b id="regionDefense">—</b></div><div class="hint" id="regionHint" style="margin-top:9px">Sélectionnez un territoire.</div><div class="divider"></div><div class="eyebrow">Troupes engagées <b id="ratioValue" style="color:#eaf3f8">62 %</b></div><input class="range" id="troopRatio" type="range" min="10" max="100" step="5" value="62"></div>
-<div class="panel side"><div class="eyebrow">Développement</div><div class="builds"><button id="farm"><b>⌂ Ferme</b><small>Revenu · 45</small></button><button id="barracks"><b>⚑ Caserne</b><small>Armée · 65</small></button><button id="fort"><b>▣ Fort</b><small>Défense · 55</small></button><button id="factory"><b>⚙ Usine</b><small>Revenu · 120</small></button></div></div>
-<div class="panel side"><div class="eyebrow">Chronique de guerre</div><div class="feed" id="feed"><div class="event">En attente du début de la campagne.</div></div></div></aside>
+<header>
+<h1>Flocko Wars</h1>
+<span class="stat">Troupes <b id="tr">0</b></span>
+<span class="stat">Territoire <b id="ti">0</b> %</span>
+<label class="ctl">Force d’attaque <input id="ratio" type="range" min="5" max="100" value="40"><b id="rv">40 %</b></label>
+<button id="new">Nouvelle partie</button>
+</header>
+<main>
+<div id="wrap"><canvas id="c" width="96" height="64" aria-label="Carte de jeu"></canvas></div>
+<aside><h2>Classement</h2><div id="lb"></div>
+<p style="font-size:.8rem;opacity:.8">Clique sur un territoire voisin (neutre ou ennemi) pour l’attaquer. Conquiers 60 % de la carte pour gagner.</p></aside>
 </main>
-<div class="screen" id="lobbyScreen"><div class="lobby"><div class="lobbyhead"><div><div class="eyebrow">FLOCKO WARS · STRATÉGIE MULTIJOUEUR</div><h2>WAR ROOM</h2></div><div style="font:900 25px 'Barlow Condensed';color:var(--cyan)">FW / 01</div></div><p>Un monde. Des frontières. Une seule puissance dominante. Fondez votre nation, développez votre économie et écrasez les factions rivales. Jouez en solo contre l'IA ou réunissez vos amis dans une partie en ligne.</p>
-<div class="field"><input id="playerName" maxlength="18" value="Commander" placeholder="Votre pseudo"><button id="saveName">VALIDER</button></div>
-<div class="tabs"><button class="active" data-tab="public">PARTIES PUBLIQUES</button><button data-tab="create">CRÉER UNE PARTIE</button><button data-tab="join">CODE PRIVÉ</button></div>
-<div class="tab" id="publicTab"><div class="eyebrow">Salons disponibles</div><div class="rooms" id="rooms"><div class="hint">Connexion au serveur…</div></div><div class="lobbyfoot"><span id="roomCount">Recherche de parties</span><button id="refreshRooms">↻ ACTUALISER</button></div></div>
-<div class="tab hidden" id="createTab"><div class="eyebrow">Nouvelle partie</div><div class="field"><input id="roomTitle" maxlength="28" value="Conquête du monde" placeholder="Nom de la partie"><button class="primary" id="createRoom">CRÉER</button></div><div class="rules"><div class="rule"><b>2–8</b><small>Joueurs</small></div><div class="rule"><b>Monde</b><small>Carte globale</small></div><div class="rule"><b>Temps réel</b><small>Conquête</small></div></div><div class="hint">Le créateur devient hôte. Les joueurs prêts sont placés sur la carte au lancement.</div></div>
-<div class="tab hidden" id="joinTab"><div class="eyebrow">Rejoindre par code</div><div class="field"><input id="roomCode" maxlength="8" placeholder="CODE"><button class="primary" id="joinCode">REJOINDRE</button></div></div>
-<div class="tab hidden" id="waitingTab"><div class="eyebrow">Salle d'attente</div><h3 id="waitingTitle" style="margin:0">Salon</h3><div class="lobbyfoot"><span>CODE : <b id="waitingCode" style="color:var(--cyan);letter-spacing:2px">------</b></span><button id="copyCode">COPIER LE CODE</button></div><div class="players" id="players"></div><div class="lobbyfoot"><span id="readyCount">0 prêt</span><span id="hostLabel">Joueur</span></div><div class="actions"><button class="primary" id="readyBtn">✓ PRÊT</button><button class="primary hidden" id="startGame">LANCER LA PARTIE</button><button class="danger" id="exitRoom">QUITTER LE SALON</button></div></div>
-<div class="lobbyfoot"><span id="networkMessage">Serveur : connexion…</span><button class="ghost" id="offlinePlay">JOUER EN SOLO →</button></div></div></div>
-<div class="toast" id="toast"></div>
-<script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+<div id="msg"><div><h2 id="mt"></h2><button id="again">Rejouer</button></div></div>
 <script>
-(()=>{'use strict';
-const API='https://flocko-wars-server.onrender.com', $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext('2d'),W=1200,H=760;
-const COLORS=['#51d8e8','#fa7180','#f3c66c','#a78bfa','#68dda0','#ff9d55','#6f9cff','#ed7ac7'];
-const land=[
-[[-168,70],[-150,61],[-137,58],[-130,51],[-124,43],[-117,32],[-108,25],[-98,17],[-90,16],[-83,9],[-77,8],[-80,25],[-97,30],[-105,40],[-112,48],[-124,55],[-140,62]],
-[[-82,12],[-72,10],[-62,5],[-52,-1],[-45,-8],[-38,-16],[-42,-28],[-50,-38],[-55,-52],[-67,-56],[-73,-44],[-76,-28],[-80,-10]],
-[[-11,36],[-9,44],[-5,50],[2,55],[10,60],[22,70],[35,70],[50,60],[42,52],[30,47],[25,40],[15,36],[5,36]],
-[[-18,35],[-5,37],[10,35],[25,32],[35,22],[43,12],[50,-10],[40,-25],[30,-35],[18,-35],[10,-20],[2,-5],[-5,5],[-15,15]],
-[[30,35],[40,45],[55,55],[70,60],[90,60],[110,55],[130,50],[145,45],[160,55],[175,50],[170,40],[150,35],[140,25],[125,20],[115,5],[105,0],[100,10],[85,8],[75,20],[60,25],[48,30]],
-[[112,-11],[130,-10],[145,-15],[153,-25],[145,-40],[130,-43],[115,-32]],[[47,-13],[50,-16],[49,-25],[44,-23]],[[-24,65],[-15,66],[-18,72],[-25,70]]
-];
-const starts=[[-112,42],[-2,50],[25,5],[105,35],[135,-25],[-60,-12],[75,25],[145,40]];
-const factionNames=['Aurore','Crimson','Sultanat','Dynastie','Australis','Amazonia','Himalaya','Pacifica'];
-let cells=[],selected=-1,source=-1,paused=true,playing=false,elapsed=0,gold=180,zoom=1,ox=0,oy=0,last=0,solo=true,faction=0,room=null,playerId=null,playerName='Commander',socket=null,roomState=null,ratio=.62,drag=null,suppress=false,over=false;
-const point=(lon,lat)=>({x:(lon+180)/360*W,y:(90-lat)/180*H});
-function inside(x,y,p){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if(((a[1]>y)!==(b[1]>y))&&(x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0]))c=!c}return c}
-function isLand(lon,lat){return land.some(p=>inside(lon,lat,p))}
-function makeWorld(){
- cells=[];const dx=4.2,dy=3.8;let row=0;
- for(let lat=82;lat>-57;lat-=dy){const shift=row%2?dx/2:0;for(let lon=-178+shift;lon<180;lon+=dx){if(!isLand(lon,lat))continue;const p=point(lon,lat);cells.push({id:cells.length,lon,lat,x:p.x,y:p.y,owner:0,army:0,def:1,build:[],neighbors:[]})}row++}
- const lookup=new Map();cells.forEach(c=>lookup.set(Math.round(c.lon*100)+','+Math.round(c.lat*100),c.id));
- cells.forEach(c=>{for(const [a,b] of [[dx,0],[-dx,0],[dx/2,dy],[-dx/2,dy],[dx/2,-dy],[-dx/2,-dy]]){const id=lookup.get(Math.round((c.lon+a)*100)+','+Math.round((c.lat+b)*100));if(id!==undefined)c.neighbors.push(id)}});
- const count=solo?8:Math.max(2,Math.min(8,roomState?.players?.length||2)),seeds=starts.slice(0,count);
- const seedIds=seeds.map(([lon,lat])=>cells.reduce((best,c)=>Math.abs(c.lon-lon)+Math.abs(c.lat-lat)<Math.abs(cells[best].lon-lon)+Math.abs(cells[best].lat-lat)?c.id:best,0));
- cells.forEach(c=>{let winner=0,best=Infinity;seedIds.forEach((id,i)=>{const d=(c.lon-cells[id].lon)**2*Math.cos(c.lat*Math.PI/180)**2+(c.lat-cells[id].lat)**2;if(d<best){best=d;winner=i}});c.owner=winner;c.army=24+((c.id*7+winner*13)%22)});
- selected=cells.find(c=>c.owner===faction)?.id??0;source=-1;
+const W=96,H=64,N=W*H,cv=document.getElementById('c'),ctx=cv.getContext('2d'),img=ctx.createImageData(W,H);
+const COLORS=['#1d6fa5','#d9482b','#e0a526','#3f9e5a','#8a4fc2','#d6478f','#2fa8a8'];
+const NAMES=['Toi','Blizzard','Givre','Aurore','Cristal','Névé','Banquise'];
+let land,own,P,attacks,over,tick,dark;
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+function init(){
+ land=new Uint8Array(N);own=new Uint8Array(N);attacks=[];over=false;tick=0;
+ const a=[1,2,3,4].map(()=>Math.random()*6.28),b=[1,2,3,4].map(()=>Math.random()*6.28);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const u=x/W,v=y/H;let n=Math.sin(u*9+a[0])*Math.cos(v*8+b[0])+Math.sin(u*17+a[1]+v*5)*.5+Math.cos(v*14+b[1]-u*6)*.5+Math.sin((u+v)*25+a[2])*.2;
+  const d=Math.hypot(u-.5,(v-.5)*1.4);land[y*W+x]=(n-d*2.6>-.55)?1:0}
+ P=[null];const spots=[];
+ for(let i=1;i<=6;i++){let t=0,s;do{s=(Math.random()*N)|0;t++}while((!land[s]||spots.some(q=>Math.hypot(q%W-s%W,((q/W)|0)-((s/W)|0))<14))&&t<4000);
+  spots.push(s);P.push({id:i,troops:150,tiles:0,bot:i>1,alive:true,next:20+Math.random()*30});
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=s%W+dx,y=((s/W)|0)+dy,k=y*W+x;if(x>=0&&x<W&&y>=0&&y<H&&land[k])own[k]=i}}
+ count();document.getElementById('msg').style.display='none';
 }
-function xy(c){return{x:(c.x-W/2)*zoom+W/2+ox,y:(c.y-H/2)*zoom+H/2+oy}}
+function count(){P.forEach(p=>p&&(p.tiles=0));for(let k=0;k<N;k++)if(own[k])P[own[k]].tiles++}
+const nb=k=>{const x=k%W,r=[];if(x>0)r.push(k-1);if(x<W-1)r.push(k+1);if(k>=W)r.push(k-W);if(k<N-W)r.push(k+W);return r};
+function launch(p,t,ratio){
+ if(!p.alive||p.troops<10)return;const amt=p.troops*ratio;p.troops-=amt;
+ const ex=attacks.find(q=>q.p===p&&q.t===t);if(ex)ex.troops+=amt;else attacks.push({p,t,troops:amt});
+}
+function borderOwners(p){const s=new Set();for(let k=0;k<N;k++)if(own[k]===p.id)for(const j of nb(k))if(land[j]&&own[j]!==p.id)s.add(own[j]);return [...s]}
+function step(){
+ tick++;
+ for(const p of P.slice(1)){if(!p.alive)continue;
+  const max=p.tiles*45+300;p.troops+=Math.max(0,(p.tiles*.6+3)*(1-p.troops/max));
+  if(p.bot){p.next--;if(p.next<=0){p.next=18+Math.random()*30;const o=borderOwners(p);
+    if(o.length){const neu=o.includes(0)&&Math.random()<.6;const t=neu?0:o[(Math.random()*o.length)|0];
+     const tp=t?P[t]:null;if(!tp||tp.troops<p.troops*1.5)launch(p,t,.3+Math.random()*.3)}}}}
+ for(const at of attacks.slice()){
+  const {p,t}=at,tp=t?P[t]:null;const border=[];
+  for(let k=0;k<N;k++)if(own[k]===t&&land[k])for(const j of nb(k))if(own[j]===p.id){border.push(k);break}
+  let n=Math.min(border.length,4+(at.troops/60|0)),done=false;
+  const dens=tp?tp.troops/Math.max(1,tp.tiles):0;const cost=t?2+dens*1.2:2.5;
+  while(n-->0&&border.length&&at.troops>=cost){const i=(Math.random()*border.length)|0,k=border.splice(i,1)[0];
+   at.troops-=cost;if(tp){tp.troops=Math.max(0,tp.troops-dens*.6);tp.tiles--}own[k]=p.id;p.tiles++;done=true}
+  if(!border.length||at.troops<cost){p.troops+=at.troops;attacks.splice(attacks.indexOf(at),1)}
+ }
+ for(const p of P.slice(1))if(p.alive&&p.tiles<=0){p.alive=false;attacks=attacks.filter(a=>a.p!==p)}
+ const total=land.reduce((s,v)=>s+v,0);
+ if(!over){if(!P[1].alive)end('Défaite');else if(P[1].tiles/total>.6)end('Victoire !');}
+}
+function end(t){over=true;document.getElementById('mt').textContent=t;document.getElementById('msg').style.display='flex'}
 function draw(){
- ctx.clearRect(0,0,W,H);const bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#0b2939');bg.addColorStop(1,'#071a28');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
- ctx.strokeStyle='#234252';ctx.lineWidth=1;ctx.globalAlpha=.24;for(let x=0;x<W;x+=60){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=0;y<H;y+=60){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}ctx.globalAlpha=1;
- for(const c of cells){const p=xy(c),r=3.25*zoom;if(p.x<-20||p.x>W+20||p.y<-20||p.y>H+20)continue;ctx.beginPath();for(let k=0;k<6;k++){const a=Math.PI/3*k+Math.PI/6,x=p.x+r*Math.cos(a),y=p.y+r*Math.sin(a);k?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.closePath();ctx.fillStyle=c.owner<0?'#344d5a':COLORS[c.owner%8];ctx.globalAlpha=c.owner<0?.35:.68;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=c.id===selected?'#fff':'#c6e2ec';ctx.globalAlpha=c.id===selected?1:.18;ctx.lineWidth=c.id===selected?2:0.65;ctx.stroke();ctx.globalAlpha=1;if(zoom>1.12&&c.army>0){ctx.fillStyle='#f4f8fa';ctx.font='700 7px DM Sans';ctx.textAlign='center';ctx.fillText(Math.floor(c.army),p.x,p.y+2)}}
- for(const c of cells)for(const id of c.neighbors){const n=cells[id];if(c.owner!==n.owner&&c.id<n.id){const a=xy(c),b=xy(n);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle='#e6f4f7';ctx.globalAlpha=.6;ctx.lineWidth=1.15;ctx.stroke();ctx.globalAlpha=1}}
- if(source>=0&&cells[source]){const p=xy(cells[source]);ctx.beginPath();ctx.arc(p.x,p.y,9+Math.sin(elapsed*4)*2,0,Math.PI*2);ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke()}
- ctx.fillStyle='#9bb7c8';ctx.globalAlpha=.45;ctx.font='900 12px DM Sans';[['NORTH AMERICA',170,215],['SOUTH AMERICA',370,490],['EUROPE',590,230],['AFRICA',580,430],['ASIA',850,240],['OCEANIA',1010,550]].forEach(([t,x,y])=>ctx.fillText(t,x,y));ctx.globalAlpha=1;
+ const w=hex(css('--water')),l=hex(css('--land')),d=img.data;
+ for(let k=0;k<N;k++){const o=own[k],c=!land[k]?w:o?hex(COLORS[o-1]):l,i=k*4;d[i]=c[0];d[i+1]=c[1];d[i+2]=c[2];d[i+3]=255}
+ ctx.putImageData(img,0,0);
+ const total=land.reduce((s,v)=>s+v,0),me=P[1];
+ document.getElementById('tr').textContent=Math.floor(me.troops);
+ document.getElementById('ti').textContent=(me.tiles/total*100).toFixed(1);
+ document.getElementById('lb').innerHTML=P.slice(1).sort((a,b)=>b.tiles-a.tiles).map(p=>
+  `<div class="row${p.alive?'':' dead'}"><span class="sw" style="background:${COLORS[p.id-1]}"></span>${NAMES[p.id-1]}<span style="margin-left:auto">${(p.tiles/total*100).toFixed(0)} %</span></div>`).join('');
 }
-function log(t){const e=document.createElement('div');e.className='event';e.innerHTML=t;$('feed').prepend(e);while($('feed').children.length>30)$('feed').lastChild.remove()}
-function toast(t){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').classList.remove('show'),2100)}
-function mine(){return cells.filter(c=>c.owner===faction)}
-function stats(){const own=mine(),army=own.reduce((a,c)=>a+c.army,0);$('territories').textContent=own.length;$('population').textContent=Math.round(army*120).toLocaleString('fr-FR');$('army').textContent=Math.floor(army).toLocaleString('fr-FR');$('gold').textContent=Math.floor(gold).toLocaleString('fr-FR');$('objective').innerHTML='<b>'+own.length+' territoires sous contrôle</b><br>Votre nation doit étendre ses frontières et éliminer les factions adverses.';const c=cells[selected];if(c){$('regionName').textContent=region(c);$('regionOwner').textContent=c.owner===faction?'Votre nation':c.owner<0?'Neutre':factionNames[c.owner]||'Rival';$('regionArmy').textContent=Math.floor(c.army);$('regionDefense').textContent=c.def.toFixed(1)+'×';$('regionHint').textContent=c.owner===faction?'Territoire allié. Sélectionnez une cible voisine pour attaquer.':'Territoire hostile. Choisissez une région alliée adjacente.'}}
-function region(c){const lon=c.lon,lat=c.lat;if(lat>55)return lon<0?'Alaska / Canada':'Sibérie';if(lon<-30&&lat>5)return 'Amérique du Nord';if(lon<-30)return 'Amérique du Sud';if(lon<45&&lat>30)return 'Europe';if(lon<50&&lat>-35)return 'Afrique';if(lon>110&&lat<-5)return 'Australie';if(lon>45&&lat<35)return 'Asie';return 'Territoire'}
-function adjacent(a,b){return !!cells[a]?.neighbors.includes(b)}
-function nearest(x,y){let id=-1,d=15*zoom;for(const c of cells){const p=xy(c),n=Math.hypot(p.x-x,p.y-y);if(n<d){d=n;id=c.id}}return id}
-function checkEnd(){const alive=[...new Set(cells.filter(c=>c.owner>=0).map(c=>c.owner))];if(alive.length===1&&alive[0]===faction&&!over){over=true;paused=true;toast('VICTOIRE — le monde est à vous');log('<b>VICTOIRE :</b> toutes les nations rivales sont éliminées.')}if(!mine().length&&!over){over=true;paused=true;toast('DÉFAITE — votre nation est tombée');log('<b>DÉFAITE :</b> votre dernier territoire a été perdu.')}}
-function applyAttack(a,b,r,owner,roll,emit=true){const A=cells[a],B=cells[b];if(!A||!B||A.owner!==owner||B.owner===owner||!adjacent(a,b))return;const sent=Math.floor(A.army*r);if(sent<2)return;A.army-=sent;const force=sent*roll,def=B.army*B.def;if(force>def){B.owner=owner;B.army=Math.max(2,Math.floor((force-def)*.62));B.def=1;log('<b>Frontière conquise :</b> '+region(B)+' passe sous contrôle.');if(owner===faction)toast('Territoire conquis')}else{B.army=Math.max(1,Math.floor(def-force));if(owner===faction)toast('Offensive repoussée')}if(emit&&socket&&room&&!solo)socket.emit('game:action',{roomId:room.id,action:{type:'attack',from:a,to:b,ratio:r,faction:owner,roll}});stats();checkEnd()}
-function doAttack(a,b,amount=ratio){if(!cells[a]||!cells[b]||cells[a].owner!==faction||cells[b].owner===faction||!adjacent(a,b))return toast('Cible invalide : choisissez une frontière adjacente');applyAttack(a,b,amount,faction,.88+Math.random()*.24,true);source=-1}
-function build(type,cost){const c=cells[selected];if(!c||c.owner!==faction)return toast('Sélectionnez un territoire allié');if(c.build.includes(type))return toast('Bâtiment déjà construit');if(gold<cost)return toast('Or insuffisant');gold-=cost;c.build.push(type);if(type==='fort')c.def+=1.4;stats();log('<b>Construction :</b> '+type+' achevée.');if(socket&&room&&!solo)socket.emit('game:action',{roomId:room.id,action:{type:'build',region:selected,building:type,faction}})}
-function remoteAction(a){if(a.type==='attack')applyAttack(a.from,a.to,a.ratio,a.faction,a.roll,false);if(a.type==='build'){const c=cells[a.region];if(c&&c.owner===a.faction&&!c.build.includes(a.building)){c.build.push(a.building);if(a.building==='fort')c.def+=1.4;stats()}}}
-function aiTurn(){for(const c of cells){if(c.owner<0||c.owner===faction)continue;c.army+=1+Math.random()*1.5;if(Math.random()<.1){const opts=c.neighbors.map(i=>cells[i]).filter(n=>n.owner!==c.owner);if(opts.length){const t=opts[Math.floor(Math.random()*opts.length)];if(c.army*.38>t.army*t.def){const lost=t.owner===faction;t.owner=c.owner;t.army=Math.max(2,Math.floor(c.army*.22));c.army*=.72;if(lost)log('<b>Alerte :</b> un territoire a été envahi.')}}}}}
-function tick(dt){elapsed+=dt;const own=mine();gold+=dt*(own.length*.12+own.reduce((n,c)=>n+c.build.filter(x=>x==='farm').length*1.1+c.build.filter(x=>x==='factory').length*2.7,0));for(const c of cells)if(c.owner>=0)c.army+=dt*(.09+c.build.filter(x=>x==='barracks').length*.35);if(solo&&Math.floor(elapsed)%6===0&&Math.floor(elapsed-dt)%6!==0)aiTurn();if(Math.floor(elapsed)!==Math.floor(elapsed-dt))stats();$('clock').textContent=[Math.floor(elapsed/60),Math.floor(elapsed%60)].map(n=>String(n).padStart(2,'0')).join(':')}
-function frame(t){if(!last)last=t;const dt=Math.min((t-last)/1000,.1);last=t;if(playing&&!paused&&!over)tick(dt);draw();requestAnimationFrame(frame)}
-function startGame(local){solo=local;if(local)faction=0;elapsed=0;gold=180;zoom=1;ox=0;oy=0;over=false;makeWorld();paused=false;playing=true;$('lobbyScreen').classList.add('hidden');$('phase').textContent=local?'CAMPAGNE SOLO':'MULTIJOUEUR · '+(room?.code||'');$('feed').innerHTML='';log('<b>La campagne commence.</b> Votre nation est prête.');stats()}
-function fmtName(){playerName=$('playerName').value.trim().slice(0,18)||'Commander';$('playerName').value=playerName}
-function showWaiting(s){roomState=s;room=s.room;$('publicTab').classList.add('hidden');$('createTab').classList.add('hidden');$('joinTab').classList.add('hidden');$('waitingTab').classList.remove('hidden');$('waitingTitle').textContent=s.room.name;$('waitingCode').textContent=s.room.code;$('players').innerHTML='';s.players.forEach(p=>{const e=document.createElement('div');e.className='player'+(p.ready?' ready':'')+(p.id===s.room.hostId?' host':'');e.textContent=p.name+(p.ready?' · PRÊT':' · EN ATTENTE');$('players').append(e)});$('readyCount').textContent=s.players.filter(p=>p.ready).length+'/'+s.players.length+' prêts';$('hostLabel').textContent=s.room.hostId===playerId?'VOUS ÊTES HÔTE':'EN ATTENTE DE L’HÔTE';$('startGame').classList.toggle('hidden',s.room.hostId!==playerId);$('startGame').disabled=s.players.length<2||!s.players.every(p=>p.ready);$('readyBtn').textContent=s.players.find(p=>p.id===playerId)?.ready?'ANNULER PRÊT':'✓ JE SUIS PRÊT'}
-function renderRooms(list){$('rooms').innerHTML='';if(!list.length)$('rooms').innerHTML='<div class="hint">Aucune partie publique. Créez-en une pour inviter vos amis.</div>';list.forEach(r=>{const e=document.createElement('div');e.className='room';const info=document.createElement('div'),b=document.createElement('strong'),sm=document.createElement('small'),btn=document.createElement('button');b.textContent=r.name;sm.textContent=r.players+'/'+r.maxPlayers+' joueurs · '+r.status;info.append(b,sm);btn.textContent='REJOINDRE';btn.disabled=r.players>=r.maxPlayers||r.status!=='waiting';btn.onclick=()=>socket?.emit('room:join',{roomId:r.id,name:playerName});e.append(info,btn);$('rooms').append(e)});$('roomCount').textContent=list.length+' partie(s)'}
-function connect(){if(!window.io){$('networkMessage').textContent='Socket.IO indisponible';return}socket=io(API,{transports:['websocket','polling'],timeout:7000,reconnection:true});socket.on('connect',()=>{$('connection').textContent='● SERVEUR CONNECTÉ';$('connection').classList.remove('off');$('networkMessage').textContent='Serveur connecté · salons synchronisés';socket.emit('rooms:list')});socket.on('disconnect',()=>{$('connection').textContent='● RECONNEXION…';$('connection').classList.add('off')});socket.on('connect_error',()=>{$('connection').textContent='● SERVEUR INDISPONIBLE';$('networkMessage').textContent='Serveur indisponible — le mode solo reste accessible'});socket.on('rooms:list',renderRooms);socket.on('room:joined',s=>{playerId=s.playerId;showWaiting(s)});socket.on('room:update',s=>{if(room&&s.room.id===room.id)showWaiting({...s,playerId})});socket.on('room:error',e=>toast(e.message||'Erreur salon'));socket.on('game:start',s=>{roomState=s;faction=Math.max(0,s.players.findIndex(p=>p.id===playerId));startGame(false)});socket.on('game:action',p=>{if(!solo&&p.playerId!==playerId)remoteAction(p.action)})}
-canvas.addEventListener('click',e=>{if(suppress){suppress=false;return}if(!playing||paused)return;const r=canvas.getBoundingClientRect(),id=nearest((e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height);if(id<0)return;if(source>=0&&id!==source){doAttack(source,id);return}selected=id;if(cells[id].owner===faction){source=id;toast('Territoire sélectionné — choisissez une cible')}else{source=-1;toast('Territoire hostile')}stats()});
-canvas.addEventListener('pointerdown',e=>{if(e.button!==0)return;drag={x:e.clientX,y:e.clientY,ox,oy,moved:false};canvas.setPointerCapture?.(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>5)drag.moved=true;if(drag.moved){ox=drag.ox+dx*W/canvas.clientWidth;oy=drag.oy+dy*H/canvas.clientHeight}});canvas.addEventListener('pointerup',()=>{if(drag?.moved)suppress=true;drag=null});canvas.addEventListener('pointercancel',()=>drag=null);canvas.addEventListener('wheel',e=>{e.preventDefault();const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height,old=zoom,next=Math.max(.65,Math.min(3,zoom*(e.deltaY<0?1.12:1/1.12))),wx=(x-W/2-ox)/old,wy=(y-H/2-oy)/old;zoom=next;ox=x-W/2-wx*zoom;oy=y-H/2-wy*zoom},{passive:false});
-$('zoomIn').onclick=()=>zoom=Math.min(3,zoom*1.2);$('zoomOut').onclick=()=>zoom=Math.max(.65,zoom/1.2);$('resetView').onclick=()=>{zoom=1;ox=0;oy=0};$('troopRatio').oninput=e=>{ratio=Number(e.target.value)/100;$('ratioValue').textContent=e.target.value+' %'};
-$('attack').onclick=()=>{if(source<0)return toast('Sélectionnez un territoire allié');const t=cells[source].neighbors.find(i=>cells[i].owner!==faction);if(t===undefined)return toast('Aucune cible adjacente');doAttack(source,t)};$('split').onclick=()=>{if(source<0)return toast('Sélectionnez un territoire allié');const opts=cells[source].neighbors.filter(i=>cells[i].owner!==faction);if(!opts.length)return toast('Aucune cible');opts.forEach(i=>{if(cells[source].army>4)doAttack(source,i,Math.min(.2,cells[source].army/(opts.length+1)/cells[source].army))})};
-$('farm').onclick=()=>build('farm',45);$('barracks').onclick=()=>build('barracks',65);$('fort').onclick=()=>build('fort',55);$('factory').onclick=()=>build('factory',120);
-$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'▶ REPRENDRE':'Ⅱ PAUSE';$('phase').textContent=paused?'PAUSE':'CONQUÊTE'};$('leave').onclick=()=>{playing=false;paused=true;$('lobbyScreen').classList.remove('hidden');$('phase').textContent='EN ATTENTE'};
-$('offlinePlay').onclick=()=>startGame(true);$('saveName').onclick=()=>{fmtName();$('connection').textContent=$('connection').textContent};document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['public','create','join'].forEach(t=>$(t+'Tab').classList.toggle('hidden',t!==b.dataset.tab));$('waitingTab').classList.add('hidden')});
-$('createRoom').onclick=()=>{fmtName();if(!socket?.connected)return toast('Serveur non connecté');socket.emit('room:create',{name:playerName,roomName:$('roomTitle').value.trim()||'Conquête du monde'})};$('joinCode').onclick=()=>{fmtName();socket?.emit('room:join-code',{code:$('roomCode').value.trim().toUpperCase(),name:playerName})};$('refreshRooms').onclick=()=>socket?.emit('rooms:list');$('readyBtn').onclick=()=>socket?.emit('room:ready',{roomId:room?.id});$('startGame').onclick=()=>socket?.emit('room:start',{roomId:room?.id});$('exitRoom').onclick=()=>{socket?.emit('room:leave');room=null;roomState=null;['public','create','join'].forEach(t=>$(t+'Tab').classList.toggle('hidden',t!=='public'));$('waitingTab').classList.add('hidden')};$('copyCode').onclick=()=>navigator.clipboard?.writeText($('waitingCode').textContent).then(()=>toast('Code copié')).catch(()=>toast('Code : '+$('waitingCode').textContent));$('openLobby').onclick=()=>{$('lobbyScreen').classList.remove('hidden');socket?.emit('rooms:list')};
-makeWorld();stats();connect();requestAnimationFrame(frame);
-})();
-</script></body></html>
+cv.addEventListener('pointerdown',e=>{
+ if(over)return;const r=cv.getBoundingClientRect(),x=((e.clientX-r.left)/r.width*W)|0,y=((e.clientY-r.top)/r.height*H)|0,k=y*W+x;
+ if(x<0||x>=W||y<0||y>=H||!land[k]||own[k]===1)return;
+ launch(P[1],own[k],document.getElementById('ratio').value/100)});
+document.getElementById('ratio').oninput=e=>document.getElementById('rv').textContent=e.target.value+' %';
+document.getElementById('new').onclick=document.getElementById('again').onclick=init;
+init();setInterval(()=>{if(!over)step();draw()},100);
+</script>
+</body>
+</html>
