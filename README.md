@@ -23,6 +23,19 @@ Puis ouvrir http://localhost:3000.
 - Choix d’un point de départ avec protection de 30 secondes contre les attaques entre joueurs.
 - Les changements de propriété sont envoyés en deltas binaires ; la carte initiale est envoyée en binaire.
 
+## Phase 3 — Marine et débarquements
+
+- Les ports côtiers produisent automatiquement des navires, dans une limite de trois par port.
+- Une attaque amphibie se prépare depuis un port possédé, consomme un navire et une fraction des troupes, puis traverse la carte avant de tenter une tête de pont sur une case côtière.
+- Les débarquements sont résolus par le serveur ; les positions, délais, pertes et changements de propriétaire ne sont jamais décidés par le navigateur.
+
+## Phase 4 — Arsenal et défense antiaérienne
+
+- Les silos fabriquent des missiles à partir de l’or et peuvent frapper des territoires ennemis dans leur rayon d’action.
+- Une frappe réduit les troupes et travailleurs présents et détruit le bâtiment posé sur la case cible.
+- Une batterie antiaérienne à proximité de la cible intercepte le missile.
+- Les frappes ont un délai de vol, une munition limitée et un temps de recharge.
+
 ## Commandes
 
 ```bash
@@ -37,7 +50,7 @@ Le workflow GitHub Actions exécute les tests et produit un ZIP de livraison té
 
 ## Déploiement
 
-Le déploiement Render est volontairement différé. Pour un Web Service Render : build `npm install`, start `npm start`. Le serveur HTTP et les WebSockets partagent le même port.
+Le service Render est configuré pour déployer automatiquement les commits de `main`. Le build utilise `npm install`, le démarrage `npm start`. Le serveur HTTP et les WebSockets partagent le même port.
 
 ## Licence et ressources
 

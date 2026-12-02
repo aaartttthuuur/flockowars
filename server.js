@@ -153,7 +153,7 @@ class Room{
    this.naval.splice(this.naval.indexOf(a),1);
    const p=a.p,owner=this.own[a.target];
    if(!p.alive||owner===p.id||(owner&&this.allied(p.id,owner))){p.troops+=a.troops*.8;send(p.ws,{t:'naval',status:'returned'});continue}
-   const aa=this.aaAt(a.target,owner),power=a.troops*Math.max(.2,1-.42*aa),defender=owner?Math.max(45,this.P[owner].troops*.45):24;
+   const power=a.troops,defender=owner?Math.max(45,this.P[owner].troops*.45):24;
    const resistance=defender*TERR[rel[a.target]].cost;
    if(power>resistance){
     if(owner)this.P[owner].troops=Math.max(0,this.P[owner].troops-a.troops*.12);
