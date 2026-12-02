@@ -35,6 +35,15 @@ main{flex:1;display:flex;min-height:0}
 #menu button{text-align:left}#menu button:disabled{opacity:.45;cursor:not-allowed}
 canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
 aside{width:210px;padding:12px;background:var(--panel);border-left:1px solid var(--line);overflow:auto}
+.settings{display:block}.settings small{display:block;margin:10px 0 5px;opacity:.75}
+.settings input[type=range]{width:100%;margin:7px 0 12px}
+.picks{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
+.picks button{flex:1;min-width:90px;padding:8px 10px}
+.picks button.selected{outline:2px solid var(--accent);outline-offset:1px;background:var(--fg);color:var(--panel)}
+#slotsVal{font-variant-numeric:tabular-nums}
+.game-tools{display:flex;gap:4px;align-items:center}
+.game-tools button{padding:7px 10px}
+#panelToggle{display:none}
 aside h2{margin:0 0 8px}#dip button{font-size:.72rem;padding:4px 7px}#dip .row{flex-wrap:wrap}
 .row{display:flex;align-items:center;gap:6px;margin:4px 0;font-size:.88rem}
 .row .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -42,7 +51,22 @@ aside h2{margin:0 0 8px}#dip button{font-size:.72rem;padding:4px 7px}#dip .row{f
 .sw{width:12px;height:12px;border-radius:50%;flex:none}
 #msg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,15,22,.7)}
 #msg div{background:var(--panel);padding:24px 32px;border-radius:10px;text-align:center}
-@media (max-width:700px){main{flex-direction:column}aside{width:auto;border-left:0;border-top:1px solid var(--line);max-height:32%}}
+@media (max-width:700px){
+ header{flex-wrap:nowrap;gap:8px;padding:8px;overflow-x:auto;white-space:nowrap}
+ header h1{font-size:1rem}
+ header>span{font-size:.76rem}
+ header .ctl{display:none}
+ header button{min-height:40px;padding:7px 10px}
+ main{flex-direction:row;position:relative}
+ #wrap{min-height:0}
+ aside{display:none;position:absolute;z-index:7;right:8px;top:8px;bottom:8px;width:min(82vw,300px);max-height:none;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px #0005}
+ aside.open{display:block}
+ #panelToggle{display:inline-block}
+ .game-tools{margin-left:auto}
+ #menu{max-width:calc(100vw - 24px)}
+ button{min-height:40px}
+}
+@media (max-width:420px){header h1{display:none}header>span{font-size:.7rem}.game-tools button{padding:6px 8px}}
 </style>
 </head>
 <body>
@@ -55,7 +79,23 @@ aside h2{margin:0 0 8px}#dip button{font-size:.72rem;padding:4px 7px}#dip .row{f
 <div id="pub"><p class="sub">Connexion au serveur…</p></div>
 <h2>Jouer autrement</h2>
 <div class="card"><div class="t"><b>Solo</b><small>Toi contre 19 bots, départ immédiat</small></div><button id="solo">Lancer</button></div>
-<div class="card"><div class="t"><b>Partie privée</b><small>Crée un salon et partage le code à tes amis</small></div><button id="create">Créer</button></div>
+<div class="card"><div class="t"><b>Partie privée</b><small>Configure le format, la carte et partage le code à tes amis</small></div><button id="create">Créer</button></div>
+<div class="card settings">
+ <label for="slots">Joueurs maximum <b id="slotsVal">20</b></label>
+ <input id="slots" type="range" min="4" max="40" step="4" value="20">
+ <small>Mode de jeu</small>
+ <div class="picks" id="modePick">
+  <button type="button" class="alt selected" data-mode="classic" aria-pressed="true">Classique</button>
+  <button type="button" class="alt" data-mode="blitz" aria-pressed="false">Blitz</button>
+  <button type="button" class="alt" data-mode="domination" aria-pressed="false">Domination</button>
+ </div>
+ <small>Carte tactique</small>
+ <div class="picks" id="mapPick">
+  <button type="button" class="alt selected" data-map="world" aria-pressed="true">Monde</button>
+  <button type="button" class="alt" data-map="archipelago" aria-pressed="false">Archipel</button>
+  <button type="button" class="alt" data-map="highlands" aria-pressed="false">Hautes terres</button>
+ </div>
+</div>
 <div class="row2"><input id="code" type="text" maxlength="4" placeholder="Code (4 lettres)" autocomplete="off"><button class="alt" id="joinc">Rejoindre</button></div>
 <p id="err" role="alert"></p>
 </section>
@@ -74,27 +114,40 @@ aside h2{margin:0 0 8px}#dip button{font-size:.72rem;padding:4px 7px}#dip .row{f
 <span>Troupes <b id="tr">0</b></span><span>Travailleurs <b id="wk">0</b></span><span>Or <b id="gd">0</b></span><span>Navires <b id="sh">0</b></span><span>Missiles <b id="mi">0</b></span><span>Pop. <b id="pp">0</b></span><span>Territoire <b id="ti">0</b> %</span>
 <label class="ctl">Force d’attaque <input id="ratio" type="range" min="5" max="100" value="40"><b id="rv">40 %</b></label>
 <label class="ctl">Troupes / travailleurs <input id="tw" type="range" min="0" max="100" value="50"><b id="twv">50 %</b></label>
-<button class="alt" id="quit">Quitter</button>
+<div class="game-tools">
+ <button class="alt" id="zoomOut" aria-label="Dézoomer">−</button><button class="alt" id="zoomIn" aria-label="Zoomer">+</button>
+ <button class="alt" id="recenter">Centrer</button><button class="alt" id="panelToggle">Classement</button>
+ <button class="alt" id="fullscreen">Plein écran</button><button class="alt" id="quit">Quitter</button>
+</div>
 </header>
-<main><div id="wrap"><canvas id="c" aria-label="Carte du monde"></canvas><div id="menu" class="hide"></div></div><aside><h2>Classement</h2><div id="lb"></div><h2>Diplomatie</h2><div id="dip"><small>Les alliances se négocient pendant la partie.</small></div></aside></main>
+<main><div id="wrap"><canvas id="c" aria-label="Carte du monde"></canvas><div id="menu" class="hide"></div></div><aside id="sidePanel"><h2>Classement</h2><div id="lb"></div><h2>Diplomatie</h2><div id="dip"><small>Les alliances se négocient pendant la partie.</small></div></aside></main>
 <div id="msg" class="hide"><div><h2 id="mt"></h2><button id="again">Retour au salon</button></div></div>
 </section>
 
 <script>
 const $=id=>document.getElementById(id),esc=s=>s.replace(/[<>&"]/g,'');
-let alliances=[],invites=[],humans=[],structs=new Map(),costs=[120,150,100,200,520,360],coast,myGold=0,rel,ws,MAP,W,H,N,land,own,off,octx,img,rgb=[],names=[],stats=[],you=0,phase='',left=0,prot=0,dirty=true,navalSource=null,missileSource=null,view={s:1,x:0,y:0},cache={};
+let alliances=[],invites=[],humans=[],structs=new Map(),costs=[120,150,100,200,520,360],coast,myGold=0,rel,ws,MAP,W,H,N,land,own,off,octx,img,rgb=[],names=[],stats=[],you=0,phase='',left=0,prot=0,dirty=true,navalSource=null,missileSource=null,baseLand,baseRel,landCount=0,selectedMode='classic',selectedMap='world',view={s:1,x:0,y:0},cache={};
 const SH=[1,.9,.76],hsl=(h,s,l)=>{s/=100;l/=100;const f=n=>{const k=(n+h/30)%12,a=s*Math.min(l,1-l);return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))))};return[f(0),f(8),f(4)]};
 const css=v=>{const c=getComputedStyle(document.documentElement).getPropertyValue(v).trim();return[1,3,5].map(i=>parseInt(c.slice(i,i+2),16))};
 const colorOf=id=>rgb[id]||(rgb[id]=hsl(id===you?205:(id*137.5)%360,65,id===you?45:52));
 function show(s){['lobby','wait','game'].forEach(i=>$(i).classList.toggle('hide',i!==s))}
 function paint(k,w,l){const o=own[k],c=!land[k]?w:o?colorOf(o):l,i=k*4,d=img.data;const f=land[k]?SH[rel[k]]:1;d[i]=c[0]*f;d[i+1]=c[1]*f;d[i+2]=c[2]*f;d[i+3]=255}
 function paintAll(){if(!img)return;const w=css('--water'),l=css('--land');for(let k=0;k<N;k++)paint(k,w,l);dirty=true}
+function applyMapVariant(mode){
+ land.set(baseLand);rel.set(baseRel);
+ if(mode==='archipelago')for(let k=0;k<N;k++)if(land[k]){const x=k%W,y=(k/W)|0,wave=Math.sin(x*.021)+Math.cos(y*.026)+.45*Math.sin((x-y)*.014);if(wave<-.15)land[k]=0}
+ else if(mode==='highlands')for(let k=0;k<N;k++)if(land[k])rel[k]=Math.min(2,rel[k]+1);
+ coast.fill(0);landCount=0;
+ for(let k=0;k<N;k++)if(land[k]){landCount++;const x=k%W;if((x>0&&!land[k-1])||(x<W-1&&!land[k+1])||(k>=W&&!land[k-W])||(k<N-W&&!land[k+W]))coast[k]=1}
+ paintAll();
+}
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTimeout(paintAll,50));
 
 async function boot(){
  MAP=await (await fetch('map.json')).json();W=MAP.w;H=MAP.h;N=W*H;const b=Uint8Array.from(atob(MAP.data),c=>c.charCodeAt(0));
  land=new Uint8Array(N);for(let k=0;k<N;k++)land[k]=(b[k>>3]>>(k&7))&1;own=new Uint8Array(N);const rb=Uint8Array.from(atob(MAP.rel),c=>c.charCodeAt(0));rel=new Uint8Array(N);for(let k=0;k<N;k++)rel[k]=(rb[k>>2]>>((k&3)*2))&3;
  coast=new Uint8Array(N);for(let k=0;k<N;k++){const x=k%W;coast[k]=land[k]&&((x>0&&!land[k-1])||(x<W-1&&!land[k+1])||(k>=W&&!land[k-W])||(k<N-W&&!land[k+W]))?1:0}
+ baseLand=new Uint8Array(land);baseRel=new Uint8Array(rel);landCount=MAP.land||land.reduce((a,v)=>a+v,0);
  off=document.createElement('canvas');off.width=W;off.height=H;octx=off.getContext('2d');img=octx.createImageData(W,H);paintAll();
  try{$('pseudo').value=localStorage.getItem('fw_pseudo')||''}catch(e){}
  connect();requestAnimationFrame(frame)}
@@ -107,19 +160,23 @@ const send=o=>ws&&ws.readyState===1&&ws.send(JSON.stringify(o));
 const name=()=>{const n=esc($('pseudo').value.trim()).slice(0,16)||'Joueur';try{localStorage.setItem('fw_pseudo',n)}catch(e){}return n};
 const act=(o)=>{send({t:'hello',name:name()});$('err').textContent='';send(o)};
 document.querySelectorAll('#pub').forEach(p=>p.onclick=e=>{const b=e.target.closest('[data-id]');if(b)act({t:'join',id:+b.dataset.id})});
-$('solo').onclick=()=>act({t:'solo',size:20});$('create').onclick=()=>act({t:'create',size:20});
+$('slots').oninput=e=>$('slotsVal').textContent=e.target.value;
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{selectedMode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>{const on=x===b;x.classList.toggle('selected',on);x.setAttribute('aria-pressed',String(on))})});
+document.querySelectorAll('[data-map]').forEach(b=>b.onclick=()=>{selectedMap=b.dataset.map;document.querySelectorAll('[data-map]').forEach(x=>{const on=x===b;x.classList.toggle('selected',on);x.setAttribute('aria-pressed',String(on))})});
+$('solo').onclick=()=>act({t:'solo',size:20,mode:selectedMode,map:selectedMap});
+$('create').onclick=()=>act({t:'create',size:+$('slots').value,mode:selectedMode,map:selectedMap});
 $('joinc').onclick=()=>act({t:'code',code:$('code').value});$('go').onclick=()=>send({t:'go'});
 $('leave').onclick=()=>{send({t:'leave'});show('lobby')};
 $('quit').onclick=$('again').onclick=()=>{send({t:'leave'});phase='';$('msg').classList.add('hide');show('lobby')};
 $('pseudo').onchange=()=>send({t:'hello',name:name()});$('tw').oninput=e=>{$('twv').textContent=e.target.value+' %';send({t:'ratio',v:e.target.value/100})};$('ratio').oninput=e=>$('rv').textContent=e.target.value+' %';
 
 function msg(m){
- if(m.t==='lobbies'&&!$('lobby').classList.contains('hide'))$('pub').innerHTML=m.list.map(r=>`<div class="card"><div class="t"><b>${esc(r.name)}</b><small>${r.n} / ${r.max} joueurs${r.in!==null?' · départ dans '+r.in+' s':''}</small></div><button data-id="${r.id}">Rejoindre</button></div>`).join('');
+ if(m.t==='lobbies'&&!$('lobby').classList.contains('hide'))$('pub').innerHTML=m.list.map(r=>`<div class="card"><div class="t"><b>${esc(r.name)}</b><small>${r.n} / ${r.max} joueurs · ${r.mode==='blitz'?'Blitz':r.mode==='domination'?'Domination':'Classique'} · ${r.map==='archipelago'?'Archipel':r.map==='highlands'?'Hautes terres':'Monde'}${r.in!==null?' · départ dans '+r.in+' s':''}</small></div><button data-id="${r.id}">Rejoindre</button></div>`).join('');
  else if(m.t==='room'){show('wait');$('wname').textContent=m.name;$('wc').textContent=m.players.length;$('wmax').textContent=m.max;
-  $('wcode').textContent=m.code?'Code : '+m.code:'';$('wtimer').textContent=m.in!==null?' · départ dans '+m.in+' s':'';
+  $('wcode').textContent=(m.code?'Code : '+m.code+' · ':'')+(m.mode==='blitz'?'Blitz':m.mode==='domination'?'Domination':'Classique')+' · '+(m.map==='archipelago'?'Archipel':m.map==='highlands'?'Hautes terres':'Monde');$('wtimer').textContent=m.in!==null?' · départ dans '+m.in+' s':'';
   $('plist').innerHTML=m.players.map(p=>`<span class="chip">${esc(p)}</span>`).join('');$('go').classList.toggle('hide',!(m.host&&m.code))}
- else if(m.t==='err')$('err').textContent=m.msg;
- else if(m.t==='start'){you=m.you;names=[];rgb=[];stats=[];structs.clear();alliances=[];invites=[];humans=[];menu(0);m.players.forEach(p=>names[p.id]=p.name);own.fill(0);paintAll();phase='spawn';left=m.left/10;
+ else if(m.t==='err'){$('err').textContent=m.msg;$('st').textContent=m.msg;}
+ else if(m.t==='start'){applyMapVariant(m.map||'world');you=m.you;names=[];rgb=[];stats=[];structs.clear();alliances=[];invites=[];humans=[];menu(null);m.players.forEach(p=>names[p.id]=p.name);own.fill(0);paintAll();phase='spawn';left=m.left/10;
   $('tw').value=50;$('twv').textContent='50 %';show('game');$('msg').classList.add('hide');fit();view.t=Date.now()}
  else if(m.t==='phase'){phase=m.phase;prot=Date.now()+(m.prot||0)*1000;$('st').textContent=''}
  else if(m.t==='stats'){stats=m.p;hud()}
@@ -145,7 +202,7 @@ function hudDiplomacy(){
  box.innerHTML=rows.length?rows.join(''):'<small>Aucun autre joueur humain dans cette partie.</small>';
  box.querySelectorAll('button[data-dip]').forEach(b=>b.onclick=()=>send({t:'diplomacy',action:b.dataset.dip,target:+b.dataset.id}));
 }
-function hud(){const total=MAP.land,me=stats.find(s=>s[0]===you);
+function hud(){const total=landCount,me=stats.find(s=>s[0]===you);
  if(me){$('tr').textContent=me[1];$('wk').textContent=me[2];$('gd').textContent=me[3];$('sh').textContent=me[7]||0;$('mi').textContent=me[8]||0;myGold=me[3];$('pp').textContent=(me[1]+me[2])+' / '+me[6];$('ti').textContent=(me[4]/total*100).toFixed(1)}
  const row=s=>`<div class="row${s[5]?'':' dead'}${s[0]===you?' me':''}"><span class="sw" style="background:rgb(${colorOf(s[0])})"></span><span class="n">${esc(names[s[0]]||'')}</span><span style="margin-left:auto">${(s[4]/total*100).toFixed(0)} %</span></div>`;
  hudDiplomacy();const so=[...stats].sort((a,b)=>b[4]-a[4]),top=so.slice(0,8);$('lb').innerHTML=top.map(row).join('')+(me&&!top.includes(me)?'<hr>'+row(me):'')}
@@ -162,23 +219,28 @@ function frame(){requestAnimationFrame(frame);if($('game').classList.contains('h
 const NAMES_S=['Ville','Port','Poste de défense','Usine','Silo de missiles','Batterie antiaérienne'];
 function drawStructs(){ctx.setTransform(1,0,0,1,0,0);const sx=k=>view.x+((k%W)+.5)*view.s,sy=k=>view.y+(((k/W)|0)+.5)*view.s,r=Math.max(3.5,view.s*.9*(devicePixelRatio||1)/(devicePixelRatio||1));
  const all=[...structs.entries()];ctx.lineWidth=1;ctx.strokeStyle='rgba(255,255,255,.55)';ctx.beginPath();
- for(const[k,s]of all)if(s[0]===3)for(const[j,o]of all)if(o[0]!==3&&o[1]===s[1]&&Math.hypot(j%W-k%W,((j/W)|0)-((k/W)|0))<=30){ctx.moveTo(sx(k),sy(k));ctx.lineTo(sx(j),sy(j))}ctx.stroke();
+ for(const[k,s]of all)if(s[0]===3){const x0=k%W,y0=(k/W)|0;for(let dy=-30;dy<=30;dy++)for(let dx=-30;dx<=30;dx++){const x=x0+dx,y=y0+dy;if(x<0||x>=W||y<0||y>=H)continue;const j=y*W+x,o=structs.get(j);if(o&&o[0]!==3&&o[1]===s[1]){ctx.moveTo(sx(k),sy(k));ctx.lineTo(sx(j),sy(j))}}}ctx.stroke();
  for(const[k,s]of all){const x=sx(k),y=sy(k);if(x<-20||y<-20||x>cv.width+20||y>cv.height+20)continue;ctx.fillStyle=`rgb(${colorOf(s[1])})`;ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();
   if(s[0]===0)ctx.rect(x-r,y-r,2*r,2*r);else if(s[0]===1){ctx.moveTo(x,y-r*1.2);ctx.lineTo(x+r*1.2,y);ctx.lineTo(x,y+r*1.2);ctx.lineTo(x-r*1.2,y)}
   else if(s[0]===2){ctx.moveTo(x,y-r*1.2);ctx.lineTo(x+r*1.1,y+r);ctx.lineTo(x-r*1.1,y+r)}else ctx.arc(x,y,r,0,7);ctx.closePath();ctx.fill();ctx.stroke()}}
-function menu(k,cx,cy){const m=$('menu');if(!k){m.classList.add('hide');return}
+function menu(k,cx,cy){const m=$('menu');if(k===null){m.classList.add('hide');return}
  const current=structs.get(k),extras=current&&current[0]===1?'<button data-naval="1">Préparer un débarquement</button>':current&&current[0]===4?'<button data-missile="1">Préparer une frappe</button>':'';
  m.innerHTML=NAMES_S.map((n,i)=>`<button data-t="${i}" ${(myGold<costs[i]||structs.has(k)||(i===1&&!coast[k]))?'disabled':''}>${n} · ${costs[i]} or${i===1&&!coast[k]?' (côte)':''}</button>`).join('')+extras;
  const r=$('wrap').getBoundingClientRect();m.style.left=Math.min(cx-r.left,r.width-190)+'px';m.style.top=Math.min(cy-r.top,r.height-170)+'px';m.classList.remove('hide');
- m.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.naval){navalSource=k;missileSource=null;$('st').textContent='Choisis une côte ennemie pour le débarquement';menu(0);return}if(b.dataset.missile){missileSource=k;navalSource=null;$('st').textContent='Choisis un territoire ennemi à frapper';menu(0);return}if(b.dataset.t!==undefined){send({t:'build',type:+b.dataset.t,k});menu(0)}}}
+ m.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.naval){navalSource=k;missileSource=null;$('st').textContent='Choisis une côte ennemie pour le débarquement';menu(null);return}if(b.dataset.missile){missileSource=k;navalSource=null;$('st').textContent='Choisis un territoire ennemi à frapper';menu(null);return}if(b.dataset.t!==undefined){send({t:'build',type:+b.dataset.t,k});menu(null)}}}
 function zoom(f,cx,cy){const s=Math.min(view.min*14,Math.max(view.min*.8,view.s*f)),r=s/view.s;view.x=cx-(cx-view.x)*r;view.y=cy-(cy-view.y)*r;view.s=s;dirty=true}
-const ptr=new Map();let moved=0,pd=0;
+$('zoomIn').onclick=()=>zoom(1.25,cv.width/2,cv.height/2);
+$('zoomOut').onclick=()=>zoom(.8,cv.width/2,cv.height/2);
+$('recenter').onclick=()=>fit();
+$('panelToggle').onclick=()=> $('sidePanel').classList.toggle('open');
+$('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if($('game').requestFullscreen)await $('game').requestFullscreen();else $('st').textContent='Plein écran non pris en charge sur ce navigateur'}catch(e){$('st').textContent='Plein écran indisponible'}};
+const ptr=new Map(),panGain=matchMedia('(pointer:coarse)').matches?1.35:1;let moved=0,pd=0;
 cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;zoom(e.deltaY<0?1.2:1/1.2,(e.clientX-r.left)*d,(e.clientY-r.top)*d)},{passive:false});
-cv.addEventListener('pointerdown',e=>{menu(0);cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);moved=0;pd=0});
+cv.addEventListener('pointerdown',e=>{menu(null);cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);moved=0;pd=0});
 cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const d=devicePixelRatio||1;
- if(ptr.size===1){view.x+=(e.clientX-p[0])*d;view.y+=(e.clientY-p[1])*d;moved+=Math.abs(e.clientX-p[0])+Math.abs(e.clientY-p[1]);dirty=true}
+ if(ptr.size===1){view.x+=(e.clientX-p[0])*d*panGain;view.y+=(e.clientY-p[1])*d*panGain;moved+=Math.abs(e.clientX-p[0])+Math.abs(e.clientY-p[1]);dirty=true}
  ptr.set(e.pointerId,[e.clientX,e.clientY]);
- if(ptr.size===2){const[a,b]=[...ptr.values()],dist=Math.hypot(a[0]-b[0],a[1]-b[1]),r=cv.getBoundingClientRect();if(pd)zoom(dist/pd,((a[0]+b[0])/2-r.left)*d,((a[1]+b[1])/2-r.top)*d);pd=dist;moved=99}});
+ if(ptr.size===2){const[a,b]=[...ptr.values()],dist=Math.hypot(a[0]-b[0],a[1]-b[1]),r=cv.getBoundingClientRect();if(pd)zoom(Math.pow(dist/pd,1.15),((a[0]+b[0])/2-r.left)*d,((a[1]+b[1])/2-r.top)*d);pd=dist;moved=99}});
 cv.addEventListener('pointerup',e=>{const was=ptr.size===1&&moved<6;ptr.delete(e.pointerId);if(!was)return;
  const r=cv.getBoundingClientRect(),d=devicePixelRatio||1,x=Math.floor(((e.clientX-r.left)*d-view.x)/view.s),y=Math.floor(((e.clientY-r.top)*d-view.y)/view.s);
  if(x<0||x>=W||y<0||y>=H)return;const k=y*W+x;if(!land[k])return;

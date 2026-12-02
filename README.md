@@ -36,6 +36,19 @@ Puis ouvrir http://localhost:3000.
 - Une batterie antiaérienne à proximité de la cible intercepte le missile.
 - Les frappes ont un délai de vol, une munition limitée et un temps de recharge.
 
+## Phase 5 — Modes et cartes
+
+- Trois règles de partie : Classique (conquête à 60 %), Blitz (rythme accéléré et seuil de 45 %) et Domination (seuil de 75 %).
+- Trois profils de carte : Monde, Archipel (les terres sont découpées par des chenaux) et Hautes terres (relief renforcé).
+- Les salons privés permettent de régler le nombre de participants, le mode et le profil de carte. Le serveur valide les options reçues.
+
+## Phase 6 — Expérience de jeu
+
+- Interface mobile compacte avec panneau de classement repliable, commandes de zoom, recentrage et plein écran.
+- Déplacement tactile accéléré et pincement à deux doigts plus réactif.
+- Les contrôles de construction sont utilisables sur chaque tuile, y compris la première tuile de la carte.
+- Les liens visuels des usines sont calculés dans une zone locale plutôt qu’en comparant chaque structure à toutes les autres.
+
 ## Commandes
 
 ```bash
@@ -44,7 +57,7 @@ npm test
 npm start
 ``
 
-Les tests couvrent les calculs de population, les attaques valides, les ratios hors limites, les attaques sans troupes, la protection de départ, les contre-attaques, un scénario client WebSocket réel et un test d’intégration WebSocket (salon, spawn, attaque et messages falsifiés), la syntaxe du client Canvas et un benchmark de 40 joueurs + 100 bots actifs (expansion et ordres d’attaque). Le benchmark mesure 30 ticks et vérifie p95 et maximum sous 50 ms.
+Les tests couvrent l’économie, les attaques, la diplomatie, les débarquements, les missiles, l’interception antiaérienne, les options de carte et les règles de victoire, l’intégration WebSocket, la syntaxe du client Canvas et un benchmark synthétique de 40 joueurs + 100 bots actifs. Le benchmark vérifie un p95 et un maximum inférieurs à 50 ms.
 
 Le workflow GitHub Actions exécute les tests et produit un ZIP de livraison téléchargeable dans les artefacts du workflow (push sur `main`).
 
