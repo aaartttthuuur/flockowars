@@ -3,7 +3,12 @@ const app=express();app.use(express.static(path.join(__dirname,'public')));app.g
 const server=http.createServer(app),wss=new WebSocketServer({server,maxPayload:2048});
 const M=JSON.parse(fs.readFileSync(path.join(__dirname,'public/map.json'))),W=M.w,H=M.h,N=W*H,bits=Buffer.from(M.data,'base64');
 const land=new Uint8Array(N);let LAND=0;for(let k=0;k<N;k++){land[k]=(bits[k>>3]>>(k&7))&1;LAND+=land[k]}
+const rb=Buffer.from(M.rel,'base64'),rel=new Uint8Array(N);for(let k=0;k<N;k++)rel[k]=(rb[k>>2]>>((k&3)*2))&3;
+const TERR=[{sp:1,cost:1},{sp:1.7,cost:1.5},{sp:3,cost:2.5}],PROT=300;
+const maxPop=p=>2000+p.tiles*40+p.n[0]*1500;
+const BASE=[120,150,100,200],RAIL=30,POST=8;
 const nb=k=>{const x=k%W,r=[];if(x>0)r.push(k-1);if(x<W-1)r.push(k+1);if(k>=W)r.push(k-W);if(k<N-W)r.push(k+W);return r};
+const coast=new Uint8Array(N);for(let k=0;k<N;k++)coast[k]=land[k]&&nb(k).some(j=>!land[j])?1:0;
 const A1=['Givre','Blizzard','Aurore','Cristal','Neo','Tundra','Polaire','Zephyr','Nova','Alpha','Brume','Eclat'],A2=['Loup','Renard','Ours','Faucon','Lynx','Hibou','Yeti','Cerf','Orque','Morse'];
 const MODES={duel:['Monde · Duel',8],rapide:['Monde · Partie rapide',20],grande:['Monde · Grande bataille',40]};
 const rooms=new Map();let nextId=1;
@@ -11,7 +16,7 @@ const clean=s=>String(s||'').replace(/[<>&"'`]/g,'').trim().slice(0,16);
 const send=(ws,o)=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))};
 
 class Room{
- constructor(name,size,pub,code){this.id=nextId++;this.name=name;this.size=size;this.pub=pub;this.code=code;this.phase='lobby';this.clients=new Set();this.host=null;this.startAt=0;this.created=Date.now()}
+ constructor(name,size,pub,code){this.id=nextId++;this.name=name;this.size=size;this.pub=pub;this.code=code;this.phase='lobby';this.clients=new Set();this.host=null;this.startAt=0;this.created=Date.now();this.sm=new Map()}
  humans(){return[...this.clients]}
  add(ws){this.clients.add(ws);ws.room=this;if(!this.host)this.host=ws;if(this.pub&&!this.startAt)this.startAt=Date.now()+25000;if(this.clients.size>=this.size)this.startAt=Date.now()+500}
  remove(ws){this.clients.delete(ws);ws.room=null;
@@ -19,7 +24,7 @@ class Room{
   else{const p=this.P.find(p=>p&&p.ws===ws);if(p){p.ws=null;p.human=false}if(![...this.clients].length)this.destroy()}}
  destroy(){clearInterval(this.timer);rooms.delete(this.id);if(this.pub)ensurePublic()}
  begin(){
-  this.phase='spawn';this.left=150;const used=new Set(),hs=this.humans();this.P=[null];this.own=new Uint8Array(N);this.attacks=[];this.ch=[];this.tick=0;
+  this.phase='spawn';this.left=150;const used=new Set(),hs=this.humans();this.P=[null];this.sm=new Map();this.own=new Uint8Array(N);this.attacks=[];this.ch=[];this.tick=0;
   hs.forEach(ws=>{used.add(ws.name);this.P.push(mk(this.P.length,ws.name,true,ws))});
   while(this.P.length-1<Math.max(this.size,2)){let n;do{n=A2[Math.random()*A2.length|0]+A1[Math.random()*A1.length|0]+(Math.random()<.4?(Math.random()*99|0):'')}while(used.has(n));used.add(n);this.P.push(mk(this.P.length,n,false,null))}
   for(let i=hs.length+1;i<this.P.length;i++){let t=0,s;do{s=Math.random()*N|0;t++}while((!land[s]||this.near(s,12))&&t<8000);this.claim(i,s)}
@@ -29,42 +34,65 @@ class Room{
   this.timer=setInterval(()=>this.loop(),100)}
  near(s,r){const sx=s%W,sy=s/W|0;for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const x=sx+dx,y=sy+dy;if(x>=0&&x<W&&y>=0&&y<H&&this.own[y*W+x])return true}return false}
  claim(id,s){const sx=s%W,sy=s/W|0;for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const x=sx+dx,y=sy+dy,k=y*W+x;if(x>=0&&x<W&&y>=0&&y<H&&land[k]&&!this.own[k]&&dx*dx+dy*dy<=9)this.set(k,id)}this.P[id].spawned=true}
- set(k,id){const o=this.own[k];if(o)this.P[o].tiles--;this.own[k]=id;this.P[id].tiles++;this.ch.push(k,id)}
+ set(k,id){const o=this.own[k];if(o)this.P[o].tiles--;this.own[k]=id;this.P[id].tiles++;this.ch.push(k,id);
+  const st=this.sm.get(k);if(st&&st.owner!==id){const old=this.P[st.owner];st.owner=id;this.recalc(old);this.recalc(this.P[id]);this.sdirty=true}}
+ cost(p,ty){return Math.round(BASE[ty]*Math.pow(1.35,p.n[ty]))}
+ recalc(p){p.n=[0,0,0,0];p.gr=0;const mine=[...this.sm.values()].filter(s=>s.owner===p.id);for(const s of mine)p.n[s.type]++;
+  p.gr=p.n[1]*.1;for(const f of mine)if(f.type===3){let c=0;for(const s of mine)if(s.type!==3&&Math.hypot((s.k%W)-(f.k%W),((s.k/W)|0)-((f.k/W)|0))<=RAIL)c++;p.gr+=c*.03}}
+ build(p,ty,k){
+  if(!p.alive||this.phase!=='play'||!Number.isInteger(ty)||ty<0||ty>3||!Number.isInteger(k)||k<0||k>=N||this.tick<p.bcd)return false;
+  if(!land[k]||this.own[k]!==p.id||this.sm.has(k)||(ty===1&&!coast[k])){send(p.ws,{t:'err',msg:ty===1&&!coast[k]?'Un port doit être sur la côte.':'Emplacement invalide.'});return false}
+  const c=this.cost(p,ty);if(p.gold<c){send(p.ws,{t:'err',msg:'Pas assez d’or.'});return false}
+  p.gold-=c;p.bcd=this.tick+5;this.sm.set(k,{k,type:ty,owner:p.id});this.recalc(p);this.sdirty=true;return true}
+ posted(k,t){for(const s of this.sm.values())if(s.type===2&&s.owner===t){const dx=(s.k%W)-(k%W),dy=((s.k/W)|0)-((k/W)|0);if(dx*dx+dy*dy<=POST*POST)return true}return false}
+ botBuild(p){const tot=p.troops+p.workers,ty=tot>maxPop(p)*.8?0:[1,2,3,0][Math.random()*4|0];if(p.gold<this.cost(p,ty))return;
+  const s0=Math.random()*N|0;for(let i=0;i<N;i++){const k=(s0+i)%N;if(this.own[k]===p.id&&(ty!==1||coast[k])&&!this.sm.has(k)){this.build(p,ty,k);return}}}
  bcast(b){for(const ws of this.clients)if(ws.readyState===1)ws.send(b)}
  jb(o){const s=JSON.stringify(o);for(const ws of this.clients)if(ws.readyState===1)ws.send(s)}
  launch(p,t,ratio){
-  if(!p.alive||this.phase!=='play'||p.troops<10||!(ratio>=.05&&ratio<=1)||!Number.isInteger(t)||t<0||t>=this.P.length||t===p.id||(t&&!this.P[t].alive))return;
-  const amt=p.troops*ratio;let at=this.attacks.find(a=>a.p===p&&a.t===t);
-  if(!at){if(this.attacks.filter(a=>a.p===p).length>=4)return;at={p,t,troops:0,fr:this.frontier(p.id,t),rescan:false};this.attacks.push(at)}
-  p.troops-=amt;at.troops+=amt}
+  if(!p.alive||this.phase!=='play'||this.tick<p.cd||p.troops<10||!(ratio>=.05&&ratio<=1)||!Number.isInteger(t)||t<0||t>=this.P.length||t===p.id||(t&&!this.P[t].alive))return false;
+  if(t&&this.tick-this.t0<PROT){send(p.ws,{t:'err',msg:'Protection de départ : pas d’attaque entre joueurs pendant 30 s.'});return false}
+  p.cd=this.tick+3;let amt=p.troops*ratio,at=this.attacks.find(a=>a.p===p&&a.t===t);if(amt<5)return false;
+  if(!at){if(this.attacks.filter(a=>a.p===p).length>=4)return false;const fr=this.frontier(p.id,t);if(!fr.length){send(p.ws,{t:'err',msg:'Cette cible n’est pas à ta frontière.'});return false}at={p,t,troops:0,fr,rescan:false}}
+  p.troops-=amt;
+  const opp=t?this.attacks.find(a=>a.p===this.P[t]&&a.t===p.id):null;
+  if(opp){const c=Math.min(opp.troops,amt);opp.troops-=c;amt-=c;if(opp.troops<1){opp.p.troops+=opp.troops;this.attacks.splice(this.attacks.indexOf(opp),1)}if(amt<1)return true}
+  at.troops+=amt;if(!this.attacks.includes(at))this.attacks.push(at);return true}
  frontier(pid,t){const f=[];for(let k=0;k<N;k++)if(land[k]&&this.own[k]===t)for(const j of nb(k))if(this.own[j]===pid){f.push(k);break}return f}
  owners(p){const s=new Set();for(let k=0;k<N;k++)if(this.own[k]===p.id)for(const j of nb(k))if(land[j]&&this.own[j]!==p.id)s.add(this.own[j]);return[...s]}
  loop(){
   if(this.phase==='spawn'){this.left--;if(this.left<=0){
    for(const p of this.P){if(p&&p.human&&!p.spawned){let s,t=0;do{s=Math.random()*N|0;t++}while((!land[s]||this.own[s]||this.near(s,8))&&t<8000);this.claim(p.id,s)}}
-   this.phase='play';this.jb({t:'phase',phase:'play'})}}
+   this.phase='play';this.t0=this.tick;this.jb({t:'phase',phase:'play',prot:PROT/10})}}
   else if(this.phase==='play')this.step();
   if(this.ch.length){const n=this.ch.length/2,b=Buffer.alloc(1+3*n);b[0]=1;for(let i=0;i<n;i++){b.writeUInt16LE(this.ch[2*i],1+3*i);b[3+3*i]=this.ch[2*i+1]}this.bcast(b);this.ch=[]}
-  if(++this.tick%5===0)this.jb({t:'stats',p:this.P.slice(1).map(p=>[p.id,p.troops|0,p.tiles,p.alive?1:0])})}
+  if(this.sdirty){this.sdirty=false;this.jb({t:'sd',s:[...this.sm.values()].map(s=>[s.k,s.type,s.owner])})}
+  if(this.tick%5===0)for(const p of this.P.slice(1))if(p.ws)send(p.ws,{t:'costs',c:[0,1,2,3].map(i=>this.cost(p,i))});
+  if(++this.tick%5===0)this.jb({t:'stats',p:this.P.slice(1).map(p=>[p.id,p.troops|0,p.workers|0,p.gold|0,p.tiles,p.alive?1:0,maxPop(p)])})}
  step(){
   for(let i=1;i<this.P.length;i++){const p=this.P[i];if(!p.alive)continue;
-   p.troops+=Math.max(0,(p.tiles*.6+3)*(1-p.troops/(p.tiles*45+300)));
-   if(!p.human&&--p.next<=0){p.next=20+Math.random()*30;const o=this.owners(p);
+   const tot=p.troops+p.workers,cap=maxPop(p);
+   if(tot>cap){const f=1-.002;p.troops*=f;p.workers*=f}else{const g=Math.max(0,(2+tot*.003)*(1-tot/cap));p.troops+=g*p.ratio;p.workers+=g*(1-p.ratio)}
+   const lim=tot*.003+1,mv=Math.max(-lim,Math.min(lim,(p.troops+p.workers)*p.ratio-p.troops)),m=Math.max(-p.troops,Math.min(p.workers,mv));p.troops+=m;p.workers-=m;
+   p.gold+=p.workers*.004+p.gr;
+   if(!p.human&&--p.next<=0){p.next=20+Math.random()*30;this.botBuild(p);const o=this.owners(p);
     if(o.length){const t=o.includes(0)&&Math.random()<.6?0:o[Math.random()*o.length|0];if(!t||this.P[t].troops<p.troops*1.5)this.launch(p,t,.3+Math.random()*.3)}}}
   for(const at of this.attacks.slice()){
-   const{p,t}=at,tp=t?this.P[t]:null,dens=tp?tp.troops/Math.max(1,tp.tiles):0,cost=t?2+dens*1.2:2.5;let n=8+(at.troops/40|0);
-   while(n-->0&&at.troops>=cost){
-    if(!at.fr.length){if(at.rescan)break;at.rescan=true;at.fr=this.frontier(p.id,t);if(!at.fr.length)break}
+   const{p,t}=at,tp=t?this.P[t]:null;let budget=8+at.troops/40,stop=false;
+   while(budget>0&&at.troops>=2&&!stop){
+    if(!at.fr.length){if(at.rescan){stop=true;break}at.rescan=true;at.fr=this.frontier(p.id,t);if(!at.fr.length){stop=true;break}}
     const i=Math.random()*at.fr.length|0,k=at.fr[i];at.fr[i]=at.fr[at.fr.length-1];at.fr.pop();
     if(this.own[k]!==t||!nb(k).some(j=>this.own[j]===p.id))continue;
-    at.troops-=cost;if(tp)tp.troops=Math.max(0,tp.troops-dens*.6);this.set(k,p.id);at.rescan=false;
+    const T=TERR[rel[k]],dens=tp?tp.troops/Math.max(1,tp.tiles):0,pd=t&&this.posted(k,t),cost=(t?2+dens*1.2:2.5)*T.cost*(pd?1.6:1);
+    if(at.troops<cost){stop=true;break}
+    at.troops-=cost;budget-=T.sp*(pd?1.5:1);if(tp)tp.troops=Math.max(0,tp.troops-dens*.6);this.set(k,p.id);at.rescan=false;
     for(const j of nb(k))if(land[j]&&this.own[j]===t)at.fr.push(j)}
-   if(at.troops<cost||(!at.fr.length&&at.rescan)){p.troops+=at.troops;this.attacks.splice(this.attacks.indexOf(at),1)}}
+   if(stop||at.troops<2){p.troops+=at.troops;this.attacks.splice(this.attacks.indexOf(at),1)}}
   for(const p of this.P.slice(1))if(p.alive&&p.tiles<=0){p.alive=false;this.attacks=this.attacks.filter(a=>{if(a.p===p||a.t===p.id){a.p.troops+=a.troops;return false}return true});send(p.ws,{t:'dead'})}
   const top=this.P.slice(1).filter(p=>p.alive).sort((a,b)=>b.tiles-a.tiles)[0];
   if(!top||top.tiles/LAND>.6||this.P.slice(1).filter(p=>p.alive).length===1){this.phase='over';this.jb({t:'over',winner:top?top.id:0});clearInterval(this.timer);setTimeout(()=>{for(const ws of this.clients)ws.room=null;this.clients.clear();rooms.delete(this.id)},15000)}}
 }
-const mk=(id,name,human,ws)=>({id,name,human,ws,troops:200,tiles:0,alive:true,spawned:false,next:20+Math.random()*30});
+const mk=(id,name,human,ws)=>({id,name,human,ws,n:[0,0,0,0],gr:0,bcd:0,troops:250,workers:250,gold:0,ratio:.5,cd:0,tiles:0,alive:true,spawned:false,next:20+Math.random()*30});
 function ensurePublic(){for(const m in MODES)if(![...rooms.values()].some(r=>r.mode===m&&r.phase==='lobby')){const r=new Room(MODES[m][0],MODES[m][1],true);r.mode=m;rooms.set(r.id,r)}}
 ensurePublic();
 const code=()=>Math.random().toString(36).slice(2,6).toUpperCase();
@@ -81,6 +109,8 @@ wss.on('connection',ws=>{
   else if(m.t==='leave'&&r)r.remove(ws);
   else if(m.t==='spawn'&&r&&r.phase==='spawn'){const p=r.P.find(p=>p&&p.ws===ws),k=m.k|0;
    if(p&&!p.spawned&&k>=0&&k<N&&land[k]&&!r.own[k]&&!r.near(k,6))r.claim(p.id,k);else send(ws,{t:'err',msg:'Emplacement invalide ou trop proche.'})}
+  else if(m.t==='ratio'&&r&&r.P){const p=r.P.find(p=>p&&p.ws===ws),v=+m.v;if(p&&v>=0&&v<=1)p.ratio=v}
+  else if(m.t==='build'&&r&&r.phase==='play'){const p=r.P.find(p=>p&&p.ws===ws);if(p)r.build(p,m.type,m.k)}
   else if(m.t==='attack'&&r&&r.phase==='play'){const p=r.P.find(p=>p&&p.ws===ws);if(p)r.launch(p,m.target|0,+m.ratio)}});
  ws.on('close',()=>{if(ws.room)ws.room.remove(ws)});
  ws.on('error',()=>{});
@@ -91,4 +121,5 @@ setInterval(()=>{
  for(const ws of wss.clients){if(ws.room){const r=ws.room;if(r.phase==='lobby')send(ws,{t:'room',name:r.name,code:r.code||null,host:r.host===ws,players:[...r.clients].map(c=>c.name),max:r.size,in:r.startAt?Math.max(0,Math.ceil((r.startAt-Date.now())/1000)):null})}else send(ws,{t:'lobbies',list})}
 },1000);
 setInterval(()=>{for(const ws of wss.clients){if(!ws.alive)return ws.terminate();ws.alive=false;ws.ping()}},25000);
-server.listen(process.env.PORT||3000,()=>console.log('Flocko Wars sur le port',process.env.PORT||3000,'-',LAND,'tuiles de terre'));
+if(require.main===module)server.listen(process.env.PORT||3000,()=>console.log('Flocko Wars sur le port',process.env.PORT||3000,'-',LAND,'tuiles de terre'));
+else module.exports={Room,mk,land,rel,coast,W,N,LAND,server,wss,TERR,maxPop};
