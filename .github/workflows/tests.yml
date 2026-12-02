@@ -16,11 +16,11 @@ jobs:
       - run: npm test
       - name: Créer le ZIP de livraison
         if: github.event_name == 'push'
-        run: zip -r Flocko-Wars-phase1.zip . -x ".git/*" "node_modules/*"
+        run: zip -r Flocko-Wars.zip . -x ".git/*" "node_modules/*"
       - name: Publier le ZIP en artefact
         if: github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
-          name: Flocko-Wars-phase1
-          path: Flocko-Wars-phase1.zip
+          name: Flocko-Wars
+          path: Flocko-Wars.zip
           retention-days: 30
