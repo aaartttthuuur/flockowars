@@ -34,6 +34,7 @@ class Room{
    if(!this.allies.has(p.id))this.allies.set(p.id,new Set());
    if(!this.allies.has(target))this.allies.set(target,new Set());
    this.allies.get(p.id).add(target);this.allies.get(target).add(p.id);
+   this.attacks=this.attacks.filter(a=>{if((a.p.id===p.id&&a.t===target)||(a.p.id===target&&a.t===p.id)){a.p.troops+=a.troops;return false}return true});
    this.syncDiplomacy();return true;
   }
   if(action==='break'){
@@ -59,7 +60,7 @@ class Room{
   for(let i=hs.length+1;i<this.P.length;i++){let t=0,s;do{s=Math.random()*N|0;t++}while((!land[s]||this.near(s,12))&&t<8000);this.claim(i,s)}
   if(this.pub)ensurePublic();
   hs.forEach(ws=>send(ws,{t:'start',you:this.P.find(p=>p&&p.ws===ws).id,players:this.P.slice(1).map(p=>({id:p.id,name:p.name})),left:this.left}));
-  this.bcast(Buffer.concat([Buffer.from([2]),Buffer.from(this.own)]));
+  this.bcast(Buffer.concat([Buffer.from([2]),Buffer.from(this.own)]));this.syncDiplomacy();
   this.timer=setInterval(()=>this.loop(),100)}
  near(s,r){const sx=s%W,sy=s/W|0;for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const x=sx+dx,y=sy+dy;if(x>=0&&x<W&&y>=0&&y<H&&this.own[y*W+x])return true}return false}
  claim(id,s){const sx=s%W,sy=s/W|0;for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const x=sx+dx,y=sy+dy,k=y*W+x;if(x>=0&&x<W&&y>=0&&y<H&&land[k]&&!this.own[k]&&dx*dx+dy*dy<=9)this.set(k,id)}this.P[id].spawned=true}
