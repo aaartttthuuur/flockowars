@@ -24,17 +24,17 @@ class Room{
   else{const p=this.P.find(p=>p&&p.ws===ws);if(p){p.ws=null;p.human=false}if(![...this.clients].length)this.destroy()}}
  destroy(){clearInterval(this.timer);rooms.delete(this.id);if(this.pub)ensurePublic()}
  begin(){
-  this.phase='spawn';this.left=150;const used=new Set(),hs=this.humans();this.P=[null];this.sm=new Map();this.own=new Uint8Array(N);this.attacks=[];this.ch=[];this.tick=0;
+  this.phase='spawn';this.left=150;const used=new Set(),hs=this.humans();this.P=[null];this.sm=new Map();this.own=new Uint8Array(N);this.owned=[null];this.attacks=[];this.ch=[];this.tick=0;
   hs.forEach(ws=>{used.add(ws.name);this.P.push(mk(this.P.length,ws.name,true,ws))});
   while(this.P.length-1<Math.max(this.size,2)){let n;do{n=A2[Math.random()*A2.length|0]+A1[Math.random()*A1.length|0]+(Math.random()<.4?(Math.random()*99|0):'')}while(used.has(n));used.add(n);this.P.push(mk(this.P.length,n,false,null))}
-  for(let i=hs.length+1;i<this.P.length;i++){let t=0,s;do{s=Math.random()*N|0;t++}while((!land[s]||this.near(s,12))&&t<8000);this.claim(i,s)}
+  this.owned=Array.from({length:this.P.length},()=>new Set());\n  for(let i=hs.length+1;i<this.P.length;i++){let t=0,s;do{s=Math.random()*N|0;t++}while((!land[s]||this.near(s,12))&&t<8000);this.claim(i,s)}
   if(this.pub)ensurePublic();
   hs.forEach(ws=>send(ws,{t:'start',you:this.P.find(p=>p&&p.ws===ws).id,players:this.P.slice(1).map(p=>({id:p.id,name:p.name})),left:this.left}));
   this.bcast(Buffer.concat([Buffer.from([2]),Buffer.from(this.own)]));
   this.timer=setInterval(()=>this.loop(),100)}
  near(s,r){const sx=s%W,sy=s/W|0;for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const x=sx+dx,y=sy+dy;if(x>=0&&x<W&&y>=0&&y<H&&this.own[y*W+x])return true}return false}
  claim(id,s){const sx=s%W,sy=s/W|0;for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const x=sx+dx,y=sy+dy,k=y*W+x;if(x>=0&&x<W&&y>=0&&y<H&&land[k]&&!this.own[k]&&dx*dx+dy*dy<=9)this.set(k,id)}this.P[id].spawned=true}
- set(k,id){const o=this.own[k];if(o)this.P[o].tiles--;this.own[k]=id;this.P[id].tiles++;this.ch.push(k,id);
+ set(k,id){const o=this.own[k];if(o===id)return;if(o){this.P[o].tiles--;this.owned[o].delete(k)}this.own[k]=id;this.P[id].tiles++;this.owned[id].add(k);this.ch.push(k,id);
   const st=this.sm.get(k);if(st&&st.owner!==id){const old=this.P[st.owner];st.owner=id;this.recalc(old);this.recalc(this.P[id]);this.sdirty=true}}
  cost(p,ty){return Math.round(BASE[ty]*Math.pow(1.35,p.n[ty]))}
  recalc(p){p.n=[0,0,0,0];p.gr=0;const mine=[...this.sm.values()].filter(s=>s.owner===p.id);for(const s of mine)p.n[s.type]++;
