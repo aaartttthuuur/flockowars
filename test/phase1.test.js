@@ -90,5 +90,7 @@ test('client WebSocket : salon, lancement et carte initiale binaire', async t =>
   deadline = Date.now() + 7000;
   while (Date.now() < deadline && !got.some(x => !x.binary && JSON.parse(x.data.toString()).t === 'start')) await new Promise(r => setTimeout(r, 50));
   assert.ok(got.some(x => !x.binary && JSON.parse(x.data.toString()).t === 'start'), 'la partie démarre');
+  deadline = Date.now() + 5000;
+  while (Date.now() < deadline && !got.some(x => x.binary && x.data[0] === 2)) await new Promise(r => setTimeout(r, 25));
   assert.ok(got.some(x => x.binary && x.data[0] === 2), 'la carte initiale est transmise en binaire');
 });
