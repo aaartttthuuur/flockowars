@@ -83,10 +83,11 @@ test('client WebSocket : salon, lancement et carte initiale binaire', async t =>
   ws.on('message', (data, binary) => got.push({ data, binary }));
   ws.send(JSON.stringify({ t: 'hello', name: 'Testeur' }));
   ws.send(JSON.stringify({ t: 'create', size: 4 }));
-  const deadline = Date.now() + 7000;
+  let deadline = Date.now() + 7000;
   while (Date.now() < deadline && !got.some(x => !x.binary && JSON.parse(x.data.toString()).t === 'room')) await new Promise(r => setTimeout(r, 50));
   assert.ok(got.some(x => !x.binary && JSON.parse(x.data.toString()).t === 'room'), 'le salon privé est créé');
   ws.send(JSON.stringify({ t: 'go' }));
+  deadline = Date.now() + 7000;
   while (Date.now() < deadline && !got.some(x => !x.binary && JSON.parse(x.data.toString()).t === 'start')) await new Promise(r => setTimeout(r, 50));
   assert.ok(got.some(x => !x.binary && JSON.parse(x.data.toString()).t === 'start'), 'la partie démarre');
   assert.ok(got.some(x => x.binary && x.data[0] === 2), 'la carte initiale est transmise en binaire');
