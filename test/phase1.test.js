@@ -35,6 +35,21 @@ test('phase 1 : carte, relief, population et plafond démographique', () => {
   assert.equal(maxPop(p), 3900);
 });
 
+test('phase 1 : travailleurs et troupes suivent le curseur, les travailleurs produisent de l’or', () => {
+  const [a,b] = adjacentLandPair();
+  const r = roomFixture(), alpha = r.P[1], bravo = r.P[2];
+  r.own[a] = 1; r.owned[1].add(a); alpha.tiles = 1;
+  r.own[b] = 2; r.owned[2].add(b); bravo.tiles = 1;
+  alpha.ratio = 0;
+  bravo.ratio = 1;
+  r.step();
+  assert.ok(alpha.workers > 250, 'ratio 0 % déplace la population vers les travailleurs');
+  assert.ok(alpha.troops < 250, 'ratio 0 % réduit progressivement les troupes');
+  assert.ok(alpha.gold > 0, 'les travailleurs génèrent de l’or');
+  assert.ok(bravo.troops > 250, 'ratio 100 % privilégie les troupes');
+  assert.ok(bravo.workers < 250, 'ratio 100 % réduit les travailleurs');
+});
+
 test('phase 1 : attaque validée, triche rejetée, protection et contre-attaque', () => {
   const [a, b] = adjacentLandPair();
   const r = roomFixture(), alpha = r.P[1], bravo = r.P[2];
