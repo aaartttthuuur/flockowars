@@ -10,6 +10,8 @@ test('phase 5 : les modes et profils de carte sont validés',()=>{
  assert.equal(classic.mode,'classic');assert.equal(blitz.mode,'blitz');assert.equal(highlands.mode,'domination');
  assert.equal(classic.mapMode,'world');assert.equal(blitz.mapMode,'archipelago');assert.equal(highlands.mapMode,'highlands');
  assert.equal(classic.LAND,LAND);
+ assert.equal(classic.tickMs,100);assert.equal(blitz.tickMs,75);
+ assert.equal(blitz.protTicks*blitz.tickMs,30000,'la protection reste de 30 secondes en Blitz');
  assert.ok(blitz.LAND>0&&blitz.LAND<classic.LAND,'l’archipel découpe la carte');
  assert.ok(highlands.rel.some(v=>v>0),'les hautes terres renforcent le relief');
  assert.equal(makeRoomMap('invalide').LAND,LAND);

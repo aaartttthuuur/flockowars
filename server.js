@@ -32,7 +32,7 @@ const clean=s=>String(s||'').replace(/[<>&"'`]/g,'').trim().slice(0,16);
 const send=(ws,o)=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))};
 
 class Room{
- constructor(name,size,pub,code,mode='classic',mapMode='world'){this.id=nextId++;this.name=name;this.size=size;this.pub=pub;this.code=code;this.mode=MODE_NAMES[mode]?mode:'classic';this.mapMode=MAP_NAMES[mapMode]?mapMode:'world';Object.assign(this,makeRoomMap(this.mapMode));this.phase='lobby';this.clients=new Set();this.host=null;this.startAt=0;this.created=Date.now();this.sm=new Map();this.attacks=[];this.naval=[];this.strikes=[];this.allies=new Map();this.invites=new Map()}
+ constructor(name,size,pub,code,mode='classic',mapMode='world'){this.id=nextId++;this.name=name;this.size=size;this.pub=pub;this.code=code;this.mode=MODE_NAMES[mode]?mode:'classic';this.tickMs=this.mode==='blitz'?75:100;this.protTicks=Math.ceil(PROT*100/this.tickMs);this.mapMode=MAP_NAMES[mapMode]?mapMode:'world';Object.assign(this,makeRoomMap(this.mapMode));this.phase='lobby';this.clients=new Set();this.host=null;this.startAt=0;this.created=Date.now();this.sm=new Map();this.attacks=[];this.naval=[];this.strikes=[];this.allies=new Map();this.invites=new Map()}
  humans(){return[...this.clients]}
  allied(a,b){return !!(this.allies.get(a)&&this.allies.get(a).has(b))}
  syncDiplomacy(){this.jb({t:'diplomacy',alliances:[...this.allies].flatMap(([a,set])=>[...set].filter(b=>a<b).map(b=>[a,b])),invites:[...this.invites].flatMap(([to,set])=>[...set].map(from=>[from,to])),humans:this.P.slice(1).filter(p=>p&&p.human).map(p=>p.id)})}
@@ -75,9 +75,9 @@ class Room{
   this.owned=Array.from({length:this.P.length},()=>new Set());
   for(let i=hs.length+1;i<this.P.length;i++){let t=0,s;do{s=Math.random()*N|0;t++}while((!this.land[s]||this.near(s,12))&&t<8000);this.claim(i,s)}
   if(this.pub)ensurePublic();
-  hs.forEach(ws=>send(ws,{t:'start',you:this.P.find(p=>p&&p.ws===ws).id,players:this.P.slice(1).map(p=>({id:p.id,name:p.name})),left:this.left,mode:this.mode,map:this.mapMode}));
+  hs.forEach(ws=>send(ws,{t:'start',you:this.P.find(p=>p&&p.ws===ws).id,players:this.P.slice(1).map(p=>({id:p.id,name:p.name})),left:this.left*this.tickMs/1000,mode:this.mode,map:this.mapMode}));
   this.bcast(Buffer.concat([Buffer.from([2]),Buffer.from(this.own)]));this.syncDiplomacy();
-  this.timer=setInterval(()=>this.loop(),this.mode==='blitz'?75:100)}
+  this.timer=setInterval(()=>this.loop(),this.tickMs)}
  near(s,r){const sx=s%W,sy=s/W|0;for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const x=sx+dx,y=sy+dy;if(x>=0&&x<W&&y>=0&&y<H&&this.own[y*W+x])return true}return false}
  claim(id,s){const sx=s%W,sy=s/W|0;for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const x=sx+dx,y=sy+dy,k=y*W+x;if(x>=0&&x<W&&y>=0&&y<H&&this.land[k]&&!this.own[k]&&dx*dx+dy*dy<=9)this.set(k,id)}this.P[id].spawned=true}
  set(k,id){const o=this.own[k];if(o===id)return;if(o){this.P[o].tiles--;this.owned[o].delete(k)}this.own[k]=id;this.P[id].tiles++;this.owned[id].add(k);this.ch.push(k,id);
@@ -97,7 +97,7 @@ class Room{
   if(!this.land[target]||!this.coast[target]||owner===p.id||(owner&&this.allied(p.id,owner))){send(p.ws,{t:'err',msg:'La cible doit être une côte ennemie ou neutre.'});return false}
   const dist=Math.hypot(source%W-target%W,((source/W)|0)-((target/W)|0));
   if(dist>NAVAL_RANGE){send(p.ws,{t:'err',msg:'Cette côte est trop éloignée du port.'});return false}
-  if(owner&&this.tick-this.t0<PROT){send(p.ws,{t:'err',msg:'Protection de départ active.'});return false}
+  if(owner&&this.tick-this.t0<this.protTicks){send(p.ws,{t:'err',msg:'Protection de départ active.'});return false}
   if(p.ships<1){send(p.ws,{t:'err',msg:'Aucun navire disponible. Les ports en construisent automatiquement.'});return false}
   if(this.naval.filter(a=>a.p===p).length>=3)return false;
   const troops=p.troops*ratio;if(troops<20)return false;
@@ -125,7 +125,7 @@ class Room{
  launch(p,t,ratio){
   if(!p.alive||this.phase!=='play'||this.tick<p.cd||p.troops<10||!(ratio>=.05&&ratio<=1)||!Number.isInteger(t)||t<0||t>=this.P.length||t===p.id||(t&&!this.P[t].alive))return false;
   if(t&&this.allied(p.id,t)){send(p.ws,{t:'err',msg:'Tu ne peux pas attaquer un allié.'});return false}
-  if(t&&this.tick-this.t0<PROT){send(p.ws,{t:'err',msg:'Protection de départ : pas d’attaque entre joueurs pendant 30 s.'});return false}
+  if(t&&this.tick-this.t0<this.protTicks){send(p.ws,{t:'err',msg:'Protection de départ : pas d’attaque entre joueurs pendant 30 s.'});return false}
   p.cd=this.tick+3;let amt=p.troops*ratio,at=this.attacks.find(a=>a.p===p&&a.t===t);if(amt<5)return false;
   if(!at){if(this.attacks.filter(a=>a.p===p).length>=4)return false;const fr=this.frontier(p.id,t);if(!fr.length){send(p.ws,{t:'err',msg:'Cette cible n’est pas à ta frontière.'});return false}at={p,t,troops:0,fr,rescan:false}}
   p.troops-=amt;
@@ -137,7 +137,7 @@ class Room{
  loop(){
   if(this.phase==='spawn'){this.left--;if(this.left<=0){
    for(const p of this.P){if(p&&p.human&&!p.spawned){let s,t=0;do{s=Math.random()*N|0;t++}while((!this.land[s]||this.own[s]||this.near(s,8))&&t<8000);this.claim(p.id,s)}}
-   this.phase='play';this.t0=this.tick;this.jb({t:'phase',phase:'play',prot:PROT/10})}}
+   this.phase='play';this.t0=this.tick;this.jb({t:'phase',phase:'play',prot:this.protTicks*this.tickMs/1000})}}
   else if(this.phase==='play')this.step();
   if(this.ch.length){const n=this.ch.length/2,b=Buffer.alloc(1+3*n);b[0]=1;for(let i=0;i<n;i++){b.writeUInt16LE(this.ch[2*i],1+3*i);b[3+3*i]=this.ch[2*i+1]}this.bcast(b);this.ch=[]}
   if(this.sdirty){this.sdirty=false;this.jb({t:'sd',s:[...this.sm.values()].map(s=>[s.k,s.type,s.owner])})}

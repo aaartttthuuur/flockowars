@@ -180,7 +180,7 @@ function msg(m){
   $('wcode').textContent=(m.code?'Code : '+m.code+' · ':'')+(m.mode==='blitz'?'Blitz':m.mode==='domination'?'Domination':'Classique')+' · '+(m.map==='archipelago'?'Archipel':m.map==='highlands'?'Hautes terres':'Monde');$('wtimer').textContent=m.in!==null?' · départ dans '+m.in+' s':'';
   $('plist').innerHTML=m.players.map(p=>`<span class="chip">${esc(p)}</span>`).join('');$('go').classList.toggle('hide',!(m.host&&m.code))}
  else if(m.t==='err'){$('err').textContent=m.msg;if($('st'))$('st').textContent=m.msg;}
- else if(m.t==='start'){applyMapVariant(m.map||'world');you=m.you;names=[];rgb=[];stats=[];structs.clear();alliances=[];invites=[];humans=[];menu(null);m.players.forEach(p=>names[p.id]=p.name);own.fill(0);paintAll();phase='spawn';left=m.left/10;
+ else if(m.t==='start'){applyMapVariant(m.map||'world');you=m.you;names=[];rgb=[];stats=[];structs.clear();alliances=[];invites=[];humans=[];menu(null);m.players.forEach(p=>names[p.id]=p.name);own.fill(0);paintAll();phase='spawn';left=m.left;
   $('tw').value=50;$('twv').textContent='50 %';show('game');$('msg').classList.add('hide');fit();view.t=Date.now()}
  else if(m.t==='phase'){phase=m.phase;prot=Date.now()+(m.prot||0)*1000;$('st').textContent=''}
  else if(m.t==='stats'){stats=m.p;hud()}
