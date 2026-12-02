@@ -16,15 +16,43 @@ const clean=s=>String(s||'').replace(/[<>&"'`]/g,'').trim().slice(0,16);
 const send=(ws,o)=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))};
 
 class Room{
- constructor(name,size,pub,code){this.id=nextId++;this.name=name;this.size=size;this.pub=pub;this.code=code;this.phase='lobby';this.clients=new Set();this.host=null;this.startAt=0;this.created=Date.now();this.sm=new Map()}
+ constructor(name,size,pub,code){this.id=nextId++;this.name=name;this.size=size;this.pub=pub;this.code=code;this.phase='lobby';this.clients=new Set();this.host=null;this.startAt=0;this.created=Date.now();this.sm=new Map();this.allies=new Map();this.invites=new Map()}
  humans(){return[...this.clients]}
+ allied(a,b){return !!(this.allies.get(a)&&this.allies.get(a).has(b))}
+ syncDiplomacy(){this.jb({t:'diplomacy',alliances:[...this.allies].flatMap(([a,set])=>[...set].filter(b=>a<b).map(b=>[a,b])),invites:[...this.invites].flatMap(([to,set])=>[...set].map(from=>[from,to])),humans:this.P.slice(1).filter(p=>p&&p.human).map(p=>p.id)})}
+ diplomacy(p,action,target){
+  if(!p||!p.human||!Number.isInteger(target)||target<1||target>=this.P.length||target===p.id)return false;
+  const q=this.P[target];if(!q||!q.human||!q.alive)return false;
+  if(action==='invite'){
+   if(this.allied(p.id,target))return false;
+   if(!this.invites.has(target))this.invites.set(target,new Set());
+   this.invites.get(target).add(p.id);this.syncDiplomacy();return true;
+  }
+  if(action==='accept'){
+   const pending=this.invites.get(p.id);if(!pending||!pending.has(target))return false;
+   pending.delete(target);if(!pending.size)this.invites.delete(p.id);
+   if(!this.allies.has(p.id))this.allies.set(p.id,new Set());
+   if(!this.allies.has(target))this.allies.set(target,new Set());
+   this.allies.get(p.id).add(target);this.allies.get(target).add(p.id);
+   this.syncDiplomacy();return true;
+  }
+  if(action==='break'){
+   this.allies.get(p.id)?.delete(target);this.allies.get(target)?.delete(p.id);
+   this.syncDiplomacy();return true;
+  }
+  if(action==='decline'){
+   this.invites.get(p.id)?.delete(target);if(!this.invites.get(p.id)?.size)this.invites.delete(p.id);
+   this.syncDiplomacy();return true;
+  }
+  return false
+ }
  add(ws){this.clients.add(ws);ws.room=this;if(!this.host)this.host=ws;if(this.pub&&!this.startAt)this.startAt=Date.now()+25000;if(this.clients.size>=this.size)this.startAt=Date.now()+500}
  remove(ws){this.clients.delete(ws);ws.room=null;
   if(this.phase==='lobby'){if(this.host===ws)this.host=[...this.clients][0]||null;if(!this.clients.size){this.pub?this.startAt=0:this.destroy()}}
   else{const p=this.P.find(p=>p&&p.ws===ws);if(p){p.ws=null;p.human=false}if(![...this.clients].length)this.destroy()}}
  destroy(){clearInterval(this.timer);rooms.delete(this.id);if(this.pub)ensurePublic()}
  begin(){
-  this.phase='spawn';this.left=SPAWN_TICKS;const used=new Set(),hs=this.humans();this.P=[null];this.sm=new Map();this.own=new Uint8Array(N);this.owned=[null];this.attacks=[];this.ch=[];this.tick=0;
+  this.phase='spawn';this.left=SPAWN_TICKS;const used=new Set(),hs=this.humans();this.P=[null];this.sm=new Map();this.allies=new Map();this.invites=new Map();this.own=new Uint8Array(N);this.owned=[null];this.attacks=[];this.ch=[];this.tick=0;
   hs.forEach(ws=>{used.add(ws.name);this.P.push(mk(this.P.length,ws.name,true,ws))});
   while(this.P.length-1<Math.max(this.size,2)){let n;do{n=A2[Math.random()*A2.length|0]+A1[Math.random()*A1.length|0]+(Math.random()<.4?(Math.random()*99|0):'')}while(used.has(n));used.add(n);this.P.push(mk(this.P.length,n,false,null))}
   this.owned=Array.from({length:this.P.length},()=>new Set());
@@ -52,6 +80,7 @@ class Room{
  jb(o){const s=JSON.stringify(o);for(const ws of this.clients)if(ws.readyState===1)ws.send(s)}
  launch(p,t,ratio){
   if(!p.alive||this.phase!=='play'||this.tick<p.cd||p.troops<10||!(ratio>=.05&&ratio<=1)||!Number.isInteger(t)||t<0||t>=this.P.length||t===p.id||(t&&!this.P[t].alive))return false;
+  if(t&&this.allied(p.id,t)){send(p.ws,{t:'err',msg:'Tu ne peux pas attaquer un allié.'});return false}
   if(t&&this.tick-this.t0<PROT){send(p.ws,{t:'err',msg:'Protection de départ : pas d’attaque entre joueurs pendant 30 s.'});return false}
   p.cd=this.tick+3;let amt=p.troops*ratio,at=this.attacks.find(a=>a.p===p&&a.t===t);if(amt<5)return false;
   if(!at){if(this.attacks.filter(a=>a.p===p).length>=4)return false;const fr=this.frontier(p.id,t);if(!fr.length){send(p.ws,{t:'err',msg:'Cette cible n’est pas à ta frontière.'});return false}at={p,t,troops:0,fr,rescan:false}}
@@ -60,7 +89,7 @@ class Room{
   if(opp){const c=Math.min(opp.troops,amt);opp.troops-=c;amt-=c;if(opp.troops<1){opp.p.troops+=opp.troops;this.attacks.splice(this.attacks.indexOf(opp),1)}if(amt<1)return true}
   at.troops+=amt;if(!this.attacks.includes(at))this.attacks.push(at);return true}
  frontier(pid,t){const f=[];const src=this.owned[pid];if(!src)return f;for(const k of src)for(const j of nb(k))if(land[j]&&this.own[j]===t)f.push(j);return f}
- owners(p){const s=new Set(),src=this.owned[p.id];if(!src)return[];for(const k of src)for(const j of nb(k))if(land[j]&&this.own[j]!==p.id)s.add(this.own[j]);return[...s]}
+ owners(p){const s=new Set(),src=this.owned[p.id];if(!src)return[];for(const k of src)for(const j of nb(k))if(land[j]&&this.own[j]!==p.id&&!this.allied(p.id,this.own[j]))s.add(this.own[j]);return[...s]}
  loop(){
   if(this.phase==='spawn'){this.left--;if(this.left<=0){
    for(const p of this.P){if(p&&p.human&&!p.spawned){let s,t=0;do{s=Math.random()*N|0;t++}while((!land[s]||this.own[s]||this.near(s,8))&&t<8000);this.claim(p.id,s)}}
@@ -108,6 +137,7 @@ wss.on('connection',ws=>{
   else if(m.t==='code'){join(ws,[...rooms.values()].find(x=>x.code&&x.code===String(m.code).toUpperCase().trim()))}
   else if(m.t==='go'&&r&&r.phase==='lobby'&&r.host===ws&&!r.pub)r.startAt=Date.now()+300;
   else if(m.t==='leave'&&r)r.remove(ws);
+  else if(m.t==='diplomacy'&&r&&r.phase==='play'){const p=r.P.find(p=>p&&p.ws===ws);if(p)r.diplomacy(p,m.action,m.target)}
   else if(m.t==='spawn'&&r&&r.phase==='spawn'){const p=r.P.find(p=>p&&p.ws===ws),k=m.k;
    if(p&&!p.spawned&&Number.isInteger(k)&&k>=0&&k<N&&land[k]&&!r.own[k]&&!r.near(k,6))r.claim(p.id,k);else send(ws,{t:'err',msg:'Emplacement invalide ou trop proche.'})}
   else if(m.t==='ratio'&&r&&r.P){const p=r.P.find(p=>p&&p.ws===ws),v=+m.v;if(p&&v>=0&&v<=1)p.ratio=v}

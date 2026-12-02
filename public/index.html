@@ -35,7 +35,7 @@ main{flex:1;display:flex;min-height:0}
 #menu button{text-align:left}#menu button:disabled{opacity:.45;cursor:not-allowed}
 canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
 aside{width:210px;padding:12px;background:var(--panel);border-left:1px solid var(--line);overflow:auto}
-aside h2{margin:0 0 8px}
+aside h2{margin:0 0 8px}#dip button{font-size:.72rem;padding:4px 7px}#dip .row{flex-wrap:wrap}
 .row{display:flex;align-items:center;gap:6px;margin:4px 0;font-size:.88rem}
 .row .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row.dead{opacity:.4;text-decoration:line-through}.row.me{font-weight:700}
@@ -76,13 +76,13 @@ aside h2{margin:0 0 8px}
 <label class="ctl">Troupes / travailleurs <input id="tw" type="range" min="0" max="100" value="50"><b id="twv">50 %</b></label>
 <button class="alt" id="quit">Quitter</button>
 </header>
-<main><div id="wrap"><canvas id="c" aria-label="Carte du monde"></canvas><div id="menu" class="hide"></div></div><aside><h2>Classement</h2><div id="lb"></div></aside></main>
+<main><div id="wrap"><canvas id="c" aria-label="Carte du monde"></canvas><div id="menu" class="hide"></div></div><aside><h2>Classement</h2><div id="lb"></div><h2>Diplomatie</h2><div id="dip"><small>Les alliances se négocient pendant la partie.</small></div></aside></main>
 <div id="msg" class="hide"><div><h2 id="mt"></h2><button id="again">Retour au salon</button></div></div>
 </section>
 
 <script>
 const $=id=>document.getElementById(id),esc=s=>s.replace(/[<>&"]/g,'');
-let structs=new Map(),costs=[120,150,100,200],coast,myGold=0,rel,ws,MAP,W,H,N,land,own,off,octx,img,rgb=[],names=[],stats=[],you=0,phase='',left=0,prot=0,dirty=true,view={s:1,x:0,y:0},cache={};
+let alliances=[],invites=[],humans=[],structs=new Map(),costs=[120,150,100,200],coast,myGold=0,rel,ws,MAP,W,H,N,land,own,off,octx,img,rgb=[],names=[],stats=[],you=0,phase='',left=0,prot=0,dirty=true,view={s:1,x:0,y:0},cache={};
 const SH=[1,.9,.76],hsl=(h,s,l)=>{s/=100;l/=100;const f=n=>{const k=(n+h/30)%12,a=s*Math.min(l,1-l);return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))))};return[f(0),f(8),f(4)]};
 const css=v=>{const c=getComputedStyle(document.documentElement).getPropertyValue(v).trim();return[1,3,5].map(i=>parseInt(c.slice(i,i+2),16))};
 const colorOf=id=>rgb[id]||(rgb[id]=hsl(id===you?205:(id*137.5)%360,65,id===you?45:52));
@@ -119,21 +119,34 @@ function msg(m){
   $('wcode').textContent=m.code?'Code : '+m.code:'';$('wtimer').textContent=m.in!==null?' · départ dans '+m.in+' s':'';
   $('plist').innerHTML=m.players.map(p=>`<span class="chip">${esc(p)}</span>`).join('');$('go').classList.toggle('hide',!(m.host&&m.code))}
  else if(m.t==='err')$('err').textContent=m.msg;
- else if(m.t==='start'){you=m.you;names=[];rgb=[];stats=[];structs.clear();menu(0);m.players.forEach(p=>names[p.id]=p.name);own.fill(0);paintAll();phase='spawn';left=m.left/10;
+ else if(m.t==='start'){you=m.you;names=[];rgb=[];stats=[];structs.clear();alliances=[];invites=[];humans=[];menu(0);m.players.forEach(p=>names[p.id]=p.name);own.fill(0);paintAll();phase='spawn';left=m.left/10;
   $('tw').value=50;$('twv').textContent='50 %';show('game');$('msg').classList.add('hide');fit();view.t=Date.now()}
  else if(m.t==='phase'){phase=m.phase;prot=Date.now()+(m.prot||0)*1000;$('st').textContent=''}
  else if(m.t==='stats'){stats=m.p;hud()}
  else if(m.t==='costs')costs=m.c
+ else if(m.t==='diplomacy'){alliances=m.alliances||[];invites=m.invites||[];humans=m.humans||[];hudDiplomacy()}
  else if(m.t==='sd'){structs=new Map(m.s.map(s=>[s[0],[s[1],s[2]]]));dirty=true}
  else if(m.t==='dead')$('st').textContent='Tu es éliminé, tu observes la partie.'
  else if(m.t==='over'){phase='over';$('mt').textContent=m.winner===you?'Victoire !':'Partie terminée : '+esc(names[m.winner]||'personne')+' gagne';$('msg').classList.remove('hide')}}
 function bin(b){const w=css('--water'),l=css('--land');
  if(b[0]===2){own.set(b.subarray(1,1+N));paintAll()}
  else if(b[0]===1){const v=new DataView(b.buffer,b.byteOffset);for(let i=1;i+2<b.length;i+=3){const k=v.getUint16(i,true);own[k]=b[i+2];paint(k,w,l)}dirty=true}}
+function hudDiplomacy(){
+ const box=$('dip');if(!box)return;
+ const rows=humans.filter(id=>id!==you).map(id=>{
+  const label=esc(names[id]||'Joueur '+id),ally=alliances.some(a=>a.includes(you)&&a.includes(id));
+  const incoming=invites.some(a=>a[0]===id&&a[1]===you),outgoing=invites.some(a=>a[0]===you&&a[1]===id);
+  let action='invite',txt='Proposer alliance';
+  if(ally){action='break';txt='Rompre'}else if(incoming){action='accept';txt='Accepter'}else if(outgoing){action='pending';txt='En attente'}
+  return '<div class="row"><span class="n">'+label+'</span><button class="alt" data-dip="'+action+'" data-id="'+id+'" '+(action==='pending'?'disabled':'')+'>'+txt+'</button></div>'
+ });
+ box.innerHTML=rows.length?rows.join(''):'<small>Aucun autre joueur humain dans cette partie.</small>';
+ box.querySelectorAll('button[data-dip]').forEach(b=>b.onclick=()=>send({t:'diplomacy',action:b.dataset.dip,target:+b.dataset.id}));
+}
 function hud(){const total=MAP.land,me=stats.find(s=>s[0]===you);
  if(me){$('tr').textContent=me[1];$('wk').textContent=me[2];$('gd').textContent=me[3];myGold=me[3];$('pp').textContent=(me[1]+me[2])+' / '+me[6];$('ti').textContent=(me[4]/total*100).toFixed(1)}
  const row=s=>`<div class="row${s[5]?'':' dead'}${s[0]===you?' me':''}"><span class="sw" style="background:rgb(${colorOf(s[0])})"></span><span class="n">${esc(names[s[0]]||'')}</span><span style="margin-left:auto">${(s[4]/total*100).toFixed(0)} %</span></div>`;
- const so=[...stats].sort((a,b)=>b[4]-a[4]),top=so.slice(0,8);$('lb').innerHTML=top.map(row).join('')+(me&&!top.includes(me)?'<hr>'+row(me):'')}
+ hudDiplomacy();const so=[...stats].sort((a,b)=>b[4]-a[4]),top=so.slice(0,8);$('lb').innerHTML=top.map(row).join('')+(me&&!top.includes(me)?'<hr>'+row(me):'')}
 
 const cv=$('c'),ctx=cv.getContext('2d');
 function resize(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;if(!r.width)return false;if(cv.width!==(r.width*d|0)||cv.height!==(r.height*d|0)){cv.width=r.width*d|0;cv.height=r.height*d|0;dirty=true}return true}
