@@ -107,11 +107,11 @@ wss.on('connection',ws=>{
   else if(m.t==='code'){join(ws,[...rooms.values()].find(x=>x.code&&x.code===String(m.code).toUpperCase().trim()))}
   else if(m.t==='go'&&r&&r.phase==='lobby'&&r.host===ws&&!r.pub)r.startAt=Date.now()+300;
   else if(m.t==='leave'&&r)r.remove(ws);
-  else if(m.t==='spawn'&&r&&r.phase==='spawn'){const p=r.P.find(p=>p&&p.ws===ws),k=m.k|0;
-   if(p&&!p.spawned&&k>=0&&k<N&&land[k]&&!r.own[k]&&!r.near(k,6))r.claim(p.id,k);else send(ws,{t:'err',msg:'Emplacement invalide ou trop proche.'})}
+  else if(m.t==='spawn'&&r&&r.phase==='spawn'){const p=r.P.find(p=>p&&p.ws===ws),k=m.k;
+   if(p&&!p.spawned&&Number.isInteger(k)&&k>=0&&k<N&&land[k]&&!r.own[k]&&!r.near(k,6))r.claim(p.id,k);else send(ws,{t:'err',msg:'Emplacement invalide ou trop proche.'})}
   else if(m.t==='ratio'&&r&&r.P){const p=r.P.find(p=>p&&p.ws===ws),v=+m.v;if(p&&v>=0&&v<=1)p.ratio=v}
   else if(m.t==='build'&&r&&r.phase==='play'){const p=r.P.find(p=>p&&p.ws===ws);if(p)r.build(p,m.type,m.k)}
-  else if(m.t==='attack'&&r&&r.phase==='play'){const p=r.P.find(p=>p&&p.ws===ws);if(p)r.launch(p,m.target|0,+m.ratio)}});
+  else if(m.t==='attack'&&r&&r.phase==='play'){const p=r.P.find(p=>p&&p.ws===ws);if(p)r.launch(p,m.target,+m.ratio)}});
  ws.on('close',()=>{if(ws.room)ws.room.remove(ws)});
  ws.on('error',()=>{});
 });
