@@ -1,14 +1,18 @@
 # Flocko Wars
 
-Jeu de conquête de territoire inspiré d'OpenFrontIO, en un seul fichier HTML (aucune dépendance, aucun serveur).
+Jeu de conquete de territoire multijoueur en temps reel sur une carte du monde (donnees Natural Earth, domaine public).
 
-## Lancer
-Ouvre `index.html` dans un navigateur.
+## Lancer en local
+    npm install
+    npm start        # http://localhost:3000
+
+## Deployer sur Render
+Cree un **Web Service** (pas un Static Site) depuis ce depot : build `npm install`, start `npm start`.
+Les WebSockets passent sur le meme port, rien d'autre a configurer.
 
 ## Jouer
-- Clique sur un territoire voisin (neutre ou ennemi) pour l'attaquer.
-- Le curseur règle la part de tes troupes envoyée à l'attaque.
-- Conquiers 60 % de la carte pour gagner.
-
-## Publier avec GitHub Pages
-Settings > Pages > Deploy from a branch > `main` / `(root)`.
+- Choisis un pseudo, rejoins une partie publique, cree une partie privee (code) ou lance une partie solo.
+- Pendant la phase de depart, clique sur la carte pour poser ton point de depart.
+- Clique sur un territoire voisin (neutre ou ennemi) pour l'attaquer. Le curseur regle la part de troupes envoyee.
+- Molette ou pincement pour zoomer, glisser pour deplacer la carte.
+- Les places vides sont remplies par des bots. Il faut controler 60 % des terres pour gagner.
