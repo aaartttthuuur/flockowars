@@ -58,8 +58,8 @@ class Room{
   const opp=t?this.attacks.find(a=>a.p===this.P[t]&&a.t===p.id):null;
   if(opp){const c=Math.min(opp.troops,amt);opp.troops-=c;amt-=c;if(opp.troops<1){opp.p.troops+=opp.troops;this.attacks.splice(this.attacks.indexOf(opp),1)}if(amt<1)return true}
   at.troops+=amt;if(!this.attacks.includes(at))this.attacks.push(at);return true}
- frontier(pid,t){const f=[];for(let k=0;k<N;k++)if(land[k]&&this.own[k]===t)for(const j of nb(k))if(this.own[j]===pid){f.push(k);break}return f}
- owners(p){const s=new Set();for(let k=0;k<N;k++)if(this.own[k]===p.id)for(const j of nb(k))if(land[j]&&this.own[j]!==p.id)s.add(this.own[j]);return[...s]}
+ frontier(pid,t){const f=[];const src=this.owned[pid];if(!src)return f;for(const k of src)for(const j of nb(k))if(land[j]&&this.own[j]===t)f.push(j);return f}
+ owners(p){const s=new Set(),src=this.owned[p.id];if(!src)return[];for(const k of src)for(const j of nb(k))if(land[j]&&this.own[j]!==p.id)s.add(this.own[j]);return[...s]}
  loop(){
   if(this.phase==='spawn'){this.left--;if(this.left<=0){
    for(const p of this.P){if(p&&p.human&&!p.spawned){let s,t=0;do{s=Math.random()*N|0;t++}while((!land[s]||this.own[s]||this.near(s,8))&&t<8000);this.claim(p.id,s)}}
