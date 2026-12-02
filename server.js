@@ -3,6 +3,9 @@ const app=express();app.use(express.static(path.join(__dirname,'public')));app.g
 const server=http.createServer(app),wss=new WebSocketServer({server,maxPayload:2048});
 const M=JSON.parse(fs.readFileSync(path.join(__dirname,'public/map.json'))),W=M.w,H=M.h,N=W*H,bits=Buffer.from(M.data,'base64');
 const land=new Uint8Array(N);let LAND=0;for(let k=0;k<N;k++){land[k]=(bits[k>>3]>>(k&7))&1;LAND+=land[k]}
+const rb=Buffer.from(M.rel,'base64'),rel=new Uint8Array(N);for(let k=0;k<N;k++)rel[k]=(rb[k>>2]>>((k&3)*2))&3;
+const TERR=[{sp:1,cost:1},{sp:1.7,cost:1.5},{sp:3,cost:2.5}],PROT=300;
+const maxPop=p=>2000+p.tiles*40;
 const nb=k=>{const x=k%W,r=[];if(x>0)r.push(k-1);if(x<W-1)r.push(k+1);if(k>=W)r.push(k-W);if(k<N-W)r.push(k+W);return r};
 const A1=['Givre','Blizzard','Aurore','Cristal','Neo','Tundra','Polaire','Zephyr','Nova','Alpha','Brume','Eclat'],A2=['Loup','Renard','Ours','Faucon','Lynx','Hibou','Yeti','Cerf','Orque','Morse'];
 const MODES={duel:['Monde · Duel',8],rapide:['Monde · Partie rapide',20],grande:['Monde · Grande bataille',40]};
@@ -33,38 +36,47 @@ class Room{
  bcast(b){for(const ws of this.clients)if(ws.readyState===1)ws.send(b)}
  jb(o){const s=JSON.stringify(o);for(const ws of this.clients)if(ws.readyState===1)ws.send(s)}
  launch(p,t,ratio){
-  if(!p.alive||this.phase!=='play'||p.troops<10||!(ratio>=.05&&ratio<=1)||!Number.isInteger(t)||t<0||t>=this.P.length||t===p.id||(t&&!this.P[t].alive))return;
-  const amt=p.troops*ratio;let at=this.attacks.find(a=>a.p===p&&a.t===t);
-  if(!at){if(this.attacks.filter(a=>a.p===p).length>=4)return;at={p,t,troops:0,fr:this.frontier(p.id,t),rescan:false};this.attacks.push(at)}
-  p.troops-=amt;at.troops+=amt}
+  if(!p.alive||this.phase!=='play'||this.tick<p.cd||p.troops<10||!(ratio>=.05&&ratio<=1)||!Number.isInteger(t)||t<0||t>=this.P.length||t===p.id||(t&&!this.P[t].alive))return false;
+  if(t&&this.tick-this.t0<PROT){send(p.ws,{t:'err',msg:'Protection de départ : pas d’attaque entre joueurs pendant 30 s.'});return false}
+  p.cd=this.tick+3;let amt=p.troops*ratio,at=this.attacks.find(a=>a.p===p&&a.t===t);if(amt<5)return false;
+  if(!at){if(this.attacks.filter(a=>a.p===p).length>=4)return false;const fr=this.frontier(p.id,t);if(!fr.length){send(p.ws,{t:'err',msg:'Cette cible n’est pas à ta frontière.'});return false}at={p,t,troops:0,fr,rescan:false}}
+  p.troops-=amt;
+  const opp=t?this.attacks.find(a=>a.p===this.P[t]&&a.t===p.id):null;
+  if(opp){const c=Math.min(opp.troops,amt);opp.troops-=c;amt-=c;if(opp.troops<1){opp.p.troops+=opp.troops;this.attacks.splice(this.attacks.indexOf(opp),1)}if(amt<1)return true}
+  at.troops+=amt;if(!this.attacks.includes(at))this.attacks.push(at);return true}
  frontier(pid,t){const f=[];for(let k=0;k<N;k++)if(land[k]&&this.own[k]===t)for(const j of nb(k))if(this.own[j]===pid){f.push(k);break}return f}
  owners(p){const s=new Set();for(let k=0;k<N;k++)if(this.own[k]===p.id)for(const j of nb(k))if(land[j]&&this.own[j]!==p.id)s.add(this.own[j]);return[...s]}
  loop(){
   if(this.phase==='spawn'){this.left--;if(this.left<=0){
    for(const p of this.P){if(p&&p.human&&!p.spawned){let s,t=0;do{s=Math.random()*N|0;t++}while((!land[s]||this.own[s]||this.near(s,8))&&t<8000);this.claim(p.id,s)}}
-   this.phase='play';this.jb({t:'phase',phase:'play'})}}
+   this.phase='play';this.t0=this.tick;this.jb({t:'phase',phase:'play',prot:PROT/10})}}
   else if(this.phase==='play')this.step();
   if(this.ch.length){const n=this.ch.length/2,b=Buffer.alloc(1+3*n);b[0]=1;for(let i=0;i<n;i++){b.writeUInt16LE(this.ch[2*i],1+3*i);b[3+3*i]=this.ch[2*i+1]}this.bcast(b);this.ch=[]}
-  if(++this.tick%5===0)this.jb({t:'stats',p:this.P.slice(1).map(p=>[p.id,p.troops|0,p.tiles,p.alive?1:0])})}
+  if(++this.tick%5===0)this.jb({t:'stats',p:this.P.slice(1).map(p=>[p.id,p.troops|0,p.workers|0,p.gold|0,p.tiles,p.alive?1:0,maxPop(p)])})}
  step(){
   for(let i=1;i<this.P.length;i++){const p=this.P[i];if(!p.alive)continue;
-   p.troops+=Math.max(0,(p.tiles*.6+3)*(1-p.troops/(p.tiles*45+300)));
+   const tot=p.troops+p.workers,cap=maxPop(p);
+   if(tot>cap){const f=1-.002;p.troops*=f;p.workers*=f}else{const g=Math.max(0,(2+tot*.003)*(1-tot/cap));p.troops+=g*p.ratio;p.workers+=g*(1-p.ratio)}
+   const lim=tot*.003+1,mv=Math.max(-lim,Math.min(lim,(p.troops+p.workers)*p.ratio-p.troops)),m=Math.max(-p.troops,Math.min(p.workers,mv));p.troops+=m;p.workers-=m;
+   p.gold+=p.workers*.004;
    if(!p.human&&--p.next<=0){p.next=20+Math.random()*30;const o=this.owners(p);
     if(o.length){const t=o.includes(0)&&Math.random()<.6?0:o[Math.random()*o.length|0];if(!t||this.P[t].troops<p.troops*1.5)this.launch(p,t,.3+Math.random()*.3)}}}
   for(const at of this.attacks.slice()){
-   const{p,t}=at,tp=t?this.P[t]:null,dens=tp?tp.troops/Math.max(1,tp.tiles):0,cost=t?2+dens*1.2:2.5;let n=8+(at.troops/40|0);
-   while(n-->0&&at.troops>=cost){
-    if(!at.fr.length){if(at.rescan)break;at.rescan=true;at.fr=this.frontier(p.id,t);if(!at.fr.length)break}
+   const{p,t}=at,tp=t?this.P[t]:null;let budget=8+at.troops/40,stop=false;
+   while(budget>0&&at.troops>=2&&!stop){
+    if(!at.fr.length){if(at.rescan){stop=true;break}at.rescan=true;at.fr=this.frontier(p.id,t);if(!at.fr.length){stop=true;break}}
     const i=Math.random()*at.fr.length|0,k=at.fr[i];at.fr[i]=at.fr[at.fr.length-1];at.fr.pop();
     if(this.own[k]!==t||!nb(k).some(j=>this.own[j]===p.id))continue;
-    at.troops-=cost;if(tp)tp.troops=Math.max(0,tp.troops-dens*.6);this.set(k,p.id);at.rescan=false;
+    const T=TERR[rel[k]],dens=tp?tp.troops/Math.max(1,tp.tiles):0,cost=(t?2+dens*1.2:2.5)*T.cost;
+    if(at.troops<cost){stop=true;break}
+    at.troops-=cost;budget-=T.sp;if(tp)tp.troops=Math.max(0,tp.troops-dens*.6);this.set(k,p.id);at.rescan=false;
     for(const j of nb(k))if(land[j]&&this.own[j]===t)at.fr.push(j)}
-   if(at.troops<cost||(!at.fr.length&&at.rescan)){p.troops+=at.troops;this.attacks.splice(this.attacks.indexOf(at),1)}}
+   if(stop||at.troops<2){p.troops+=at.troops;this.attacks.splice(this.attacks.indexOf(at),1)}}
   for(const p of this.P.slice(1))if(p.alive&&p.tiles<=0){p.alive=false;this.attacks=this.attacks.filter(a=>{if(a.p===p||a.t===p.id){a.p.troops+=a.troops;return false}return true});send(p.ws,{t:'dead'})}
   const top=this.P.slice(1).filter(p=>p.alive).sort((a,b)=>b.tiles-a.tiles)[0];
   if(!top||top.tiles/LAND>.6||this.P.slice(1).filter(p=>p.alive).length===1){this.phase='over';this.jb({t:'over',winner:top?top.id:0});clearInterval(this.timer);setTimeout(()=>{for(const ws of this.clients)ws.room=null;this.clients.clear();rooms.delete(this.id)},15000)}}
 }
-const mk=(id,name,human,ws)=>({id,name,human,ws,troops:200,tiles:0,alive:true,spawned:false,next:20+Math.random()*30});
+const mk=(id,name,human,ws)=>({id,name,human,ws,troops:250,workers:250,gold:0,ratio:.5,cd:0,tiles:0,alive:true,spawned:false,next:20+Math.random()*30});
 function ensurePublic(){for(const m in MODES)if(![...rooms.values()].some(r=>r.mode===m&&r.phase==='lobby')){const r=new Room(MODES[m][0],MODES[m][1],true);r.mode=m;rooms.set(r.id,r)}}
 ensurePublic();
 const code=()=>Math.random().toString(36).slice(2,6).toUpperCase();
@@ -81,6 +93,7 @@ wss.on('connection',ws=>{
   else if(m.t==='leave'&&r)r.remove(ws);
   else if(m.t==='spawn'&&r&&r.phase==='spawn'){const p=r.P.find(p=>p&&p.ws===ws),k=m.k|0;
    if(p&&!p.spawned&&k>=0&&k<N&&land[k]&&!r.own[k]&&!r.near(k,6))r.claim(p.id,k);else send(ws,{t:'err',msg:'Emplacement invalide ou trop proche.'})}
+  else if(m.t==='ratio'&&r&&r.P){const p=r.P.find(p=>p&&p.ws===ws),v=+m.v;if(p&&v>=0&&v<=1)p.ratio=v}
   else if(m.t==='attack'&&r&&r.phase==='play'){const p=r.P.find(p=>p&&p.ws===ws);if(p)r.launch(p,m.target|0,+m.ratio)}});
  ws.on('close',()=>{if(ws.room)ws.room.remove(ws)});
  ws.on('error',()=>{});
@@ -91,4 +104,5 @@ setInterval(()=>{
  for(const ws of wss.clients){if(ws.room){const r=ws.room;if(r.phase==='lobby')send(ws,{t:'room',name:r.name,code:r.code||null,host:r.host===ws,players:[...r.clients].map(c=>c.name),max:r.size,in:r.startAt?Math.max(0,Math.ceil((r.startAt-Date.now())/1000)):null})}else send(ws,{t:'lobbies',list})}
 },1000);
 setInterval(()=>{for(const ws of wss.clients){if(!ws.alive)return ws.terminate();ws.alive=false;ws.ping()}},25000);
-server.listen(process.env.PORT||3000,()=>console.log('Flocko Wars sur le port',process.env.PORT||3000,'-',LAND,'tuiles de terre'));
+if(require.main===module)server.listen(process.env.PORT||3000,()=>console.log('Flocko Wars sur le port',process.env.PORT||3000,'-',LAND,'tuiles de terre'));
+else module.exports={Room,mk,land,rel,W,N,LAND,server,wss,TERR};
