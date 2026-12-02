@@ -13,6 +13,6 @@ Les WebSockets passent sur le meme port, rien d'autre a configurer.
 ## Jouer
 - Choisis un pseudo, rejoins une partie publique, cree une partie privee (code) ou lance une partie solo.
 - Pendant la phase de depart, clique sur la carte pour poser ton point de depart.
-- Clique sur un territoire voisin (neutre ou ennemi) pour l attaquer. Deux curseurs : force d attaque, et répartition troupes / travailleurs (les travailleurs produisent de l or). Collines et montagnes ralentissent la conquête et la rendent plus coûteuse.
+- Clique sur un territoire voisin (neutre ou ennemi) pour l'attaquer. Le curseur regle la part de troupes envoyee.
 - Molette ou pincement pour zoomer, glisser pour deplacer la carte.
 - Les places vides sont remplies par des bots. Il faut controler 60 % des terres pour gagner.

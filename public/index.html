@@ -69,9 +69,8 @@ aside h2{margin:0 0 8px}
 <section id="game" class="hide">
 <header>
 <h1>Flocko Wars</h1><span id="st"></span>
-<span>Troupes <b id="tr">0</b></span><span>Travailleurs <b id="wk">0</b></span><span>Or <b id="gd">0</b></span><span>Pop. <b id="pp">0</b></span><span>Territoire <b id="ti">0</b> %</span>
+<span>Troupes <b id="tr">0</b></span><span>Territoire <b id="ti">0</b> %</span>
 <label class="ctl">Force d’attaque <input id="ratio" type="range" min="5" max="100" value="40"><b id="rv">40 %</b></label>
-<label class="ctl">Troupes / travailleurs <input id="tw" type="range" min="0" max="100" value="50"><b id="twv">50 %</b></label>
 <button class="alt" id="quit">Quitter</button>
 </header>
 <main><div id="wrap"><canvas id="c" aria-label="Carte du monde"></canvas></div><aside><h2>Classement</h2><div id="lb"></div></aside></main>
@@ -80,18 +79,18 @@ aside h2{margin:0 0 8px}
 
 <script>
 const $=id=>document.getElementById(id),esc=s=>s.replace(/[<>&"]/g,'');
-let rel,ws,MAP,W,H,N,land,own,off,octx,img,rgb=[],names=[],stats=[],you=0,phase='',left=0,prot=0,dirty=true,view={s:1,x:0,y:0},cache={};
-const SH=[1,.9,.76],hsl=(h,s,l)=>{s/=100;l/=100;const f=n=>{const k=(n+h/30)%12,a=s*Math.min(l,1-l);return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))))};return[f(0),f(8),f(4)]};
+let ws,MAP,W,H,N,land,own,off,octx,img,rgb=[],names=[],stats=[],you=0,phase='',left=0,dirty=true,view={s:1,x:0,y:0},cache={};
+const hsl=(h,s,l)=>{s/=100;l/=100;const f=n=>{const k=(n+h/30)%12,a=s*Math.min(l,1-l);return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))))};return[f(0),f(8),f(4)]};
 const css=v=>{const c=getComputedStyle(document.documentElement).getPropertyValue(v).trim();return[1,3,5].map(i=>parseInt(c.slice(i,i+2),16))};
 const colorOf=id=>rgb[id]||(rgb[id]=hsl(id===you?205:(id*137.5)%360,65,id===you?45:52));
 function show(s){['lobby','wait','game'].forEach(i=>$(i).classList.toggle('hide',i!==s))}
-function paint(k,w,l){const o=own[k],c=!land[k]?w:o?colorOf(o):l,i=k*4,d=img.data;const f=land[k]?SH[rel[k]]:1;d[i]=c[0]*f;d[i+1]=c[1]*f;d[i+2]=c[2]*f;d[i+3]=255}
+function paint(k,w,l){const o=own[k],c=!land[k]?w:o?colorOf(o):l,i=k*4,d=img.data;d[i]=c[0];d[i+1]=c[1];d[i+2]=c[2];d[i+3]=255}
 function paintAll(){if(!img)return;const w=css('--water'),l=css('--land');for(let k=0;k<N;k++)paint(k,w,l);dirty=true}
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTimeout(paintAll,50));
 
 async function boot(){
  MAP=await (await fetch('map.json')).json();W=MAP.w;H=MAP.h;N=W*H;const b=Uint8Array.from(atob(MAP.data),c=>c.charCodeAt(0));
- land=new Uint8Array(N);for(let k=0;k<N;k++)land[k]=(b[k>>3]>>(k&7))&1;own=new Uint8Array(N);const rb=Uint8Array.from(atob(MAP.rel),c=>c.charCodeAt(0));rel=new Uint8Array(N);for(let k=0;k<N;k++)rel[k]=(rb[k>>2]>>((k&3)*2))&3;
+ land=new Uint8Array(N);for(let k=0;k<N;k++)land[k]=(b[k>>3]>>(k&7))&1;own=new Uint8Array(N);
  off=document.createElement('canvas');off.width=W;off.height=H;octx=off.getContext('2d');img=octx.createImageData(W,H);paintAll();
  try{$('pseudo').value=localStorage.getItem('fw_pseudo')||''}catch(e){}
  connect();requestAnimationFrame(frame)}
@@ -108,7 +107,7 @@ $('solo').onclick=()=>act({t:'solo',size:20});$('create').onclick=()=>act({t:'cr
 $('joinc').onclick=()=>act({t:'code',code:$('code').value});$('go').onclick=()=>send({t:'go'});
 $('leave').onclick=()=>{send({t:'leave'});show('lobby')};
 $('quit').onclick=$('again').onclick=()=>{send({t:'leave'});phase='';$('msg').classList.add('hide');show('lobby')};
-$('pseudo').onchange=()=>send({t:'hello',name:name()});$('tw').oninput=e=>{$('twv').textContent=e.target.value+' %';send({t:'ratio',v:e.target.value/100})};$('ratio').oninput=e=>$('rv').textContent=e.target.value+' %';
+$('pseudo').onchange=()=>send({t:'hello',name:name()});$('ratio').oninput=e=>$('rv').textContent=e.target.value+' %';
 
 function msg(m){
  if(m.t==='lobbies'&&!$('lobby').classList.contains('hide'))$('pub').innerHTML=m.list.map(r=>`<div class="card"><div class="t"><b>${esc(r.name)}</b><small>${r.n} / ${r.max} joueurs${r.in!==null?' · départ dans '+r.in+' s':''}</small></div><button data-id="${r.id}">Rejoindre</button></div>`).join('');
@@ -117,18 +116,17 @@ function msg(m){
   $('plist').innerHTML=m.players.map(p=>`<span class="chip">${esc(p)}</span>`).join('');$('go').classList.toggle('hide',!(m.host&&m.code))}
  else if(m.t==='err')$('err').textContent=m.msg;
  else if(m.t==='start'){you=m.you;names=[];rgb=[];stats=[];m.players.forEach(p=>names[p.id]=p.name);own.fill(0);paintAll();phase='spawn';left=m.left/10;
-  $('tw').value=50;$('twv').textContent='50 %';show('game');$('msg').classList.add('hide');fit();view.t=Date.now()}
- else if(m.t==='phase'){phase=m.phase;prot=Date.now()+(m.prot||0)*1000;$('st').textContent=''}
+  show('game');$('msg').classList.add('hide');fit();view.t=Date.now()}
+ else if(m.t==='phase'){phase=m.phase;$('st').textContent=''}
  else if(m.t==='stats'){stats=m.p;hud()}
  else if(m.t==='dead')$('st').textContent='Tu es éliminé, tu observes la partie.'
  else if(m.t==='over'){phase='over';$('mt').textContent=m.winner===you?'Victoire !':'Partie terminée : '+esc(names[m.winner]||'personne')+' gagne';$('msg').classList.remove('hide')}}
 function bin(b){const w=css('--water'),l=css('--land');
  if(b[0]===2){own.set(b.subarray(1,1+N));paintAll()}
  else if(b[0]===1){const v=new DataView(b.buffer,b.byteOffset);for(let i=1;i+2<b.length;i+=3){const k=v.getUint16(i,true);own[k]=b[i+2];paint(k,w,l)}dirty=true}}
-function hud(){const total=MAP.land,me=stats.find(s=>s[0]===you);
- if(me){$('tr').textContent=me[1];$('wk').textContent=me[2];$('gd').textContent=me[3];$('pp').textContent=(me[1]+me[2])+' / '+me[6];$('ti').textContent=(me[4]/total*100).toFixed(1)}
- const row=s=>`<div class="row${s[5]?'':' dead'}${s[0]===you?' me':''}"><span class="sw" style="background:rgb(${colorOf(s[0])})"></span><span class="n">${esc(names[s[0]]||'')}</span><span style="margin-left:auto">${(s[4]/total*100).toFixed(0)} %</span></div>`;
- const so=[...stats].sort((a,b)=>b[4]-a[4]),top=so.slice(0,8);$('lb').innerHTML=top.map(row).join('')+(me&&!top.includes(me)?'<hr>'+row(me):'')}
+function hud(){const total=MAP.land,me=stats.find(s=>s[0]===you);if(me){$('tr').textContent=me[1];$('ti').textContent=(me[2]/total*100).toFixed(1)}
+ const row=s=>`<div class="row${s[3]?'':' dead'}${s[0]===you?' me':''}"><span class="sw" style="background:rgb(${colorOf(s[0])})"></span><span class="n">${esc(names[s[0]]||'')}</span><span style="margin-left:auto">${(s[2]/total*100).toFixed(0)} %</span></div>`;
+ const so=[...stats].sort((a,b)=>b[2]-a[2]),top=so.slice(0,8);$('lb').innerHTML=top.map(row).join('')+(me&&!top.includes(me)?'<hr>'+row(me):'')}
 
 const cv=$('c'),ctx=cv.getContext('2d');
 function resize(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;if(!r.width)return false;if(cv.width!==(r.width*d|0)||cv.height!==(r.height*d|0)){cv.width=r.width*d|0;cv.height=r.height*d|0;dirty=true}return true}
@@ -136,7 +134,6 @@ function fit(){resize();view.min=Math.min(cv.width/W,cv.height/H);view.s=view.mi
 addEventListener('resize',()=>{if(!$('game').classList.contains('hide'))fit()});
 function frame(){requestAnimationFrame(frame);if($('game').classList.contains('hide'))return;resize();
  if(phase==='spawn'){const t=Math.max(0,left-(Date.now()-view.t)/1000);$('st').textContent='Choisis ton point de départ ('+Math.ceil(t)+' s)'}
- if(phase==='play'&&Date.now()<prot)$('st').textContent='Protection de départ : '+Math.ceil((prot-Date.now())/1000)+' s';else if(phase==='play'&&$('st').textContent.startsWith('Protection'))$('st').textContent='';
  if(!dirty)return;dirty=false;octx.putImageData(img,0,0);const w=css('--water');ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=`rgb(${w})`;ctx.fillRect(0,0,cv.width,cv.height);
  ctx.imageSmoothingEnabled=false;ctx.setTransform(view.s,0,0,view.s,view.x,view.y);ctx.drawImage(off,0,0)}
 function zoom(f,cx,cy){const s=Math.min(view.min*14,Math.max(view.min*.8,view.s*f)),r=s/view.s;view.x=cx-(cx-view.x)*r;view.y=cy-(cy-view.y)*r;view.s=s;dirty=true}
