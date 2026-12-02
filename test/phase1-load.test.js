@@ -15,7 +15,7 @@ test('charge synthétique : 40 joueurs et 100 bots, tick inférieur à 50 ms', (
   for (let id = 1; id <= 140; id++) {
     const human = id <= 40;
     const p = mk(id, (human ? 'Joueur' : 'Bot') + id, human, null);
-    p.next = 100000;
+    p.next = human ? 100000 : 1;
     r.P.push(p);
   }
   r.sm = new Map();
@@ -35,6 +35,7 @@ test('charge synthétique : 40 joueurs et 100 bots, tick inférieur à 50 ms', (
 
   const durations = [];
   for (let i = 0; i < 30; i++) {
+    for (let id = 41; id <= 140; id++) r.P[id].next = 1;
     const t0 = performance.now();
     r.step();
     durations.push(performance.now() - t0);
@@ -45,5 +46,5 @@ test('charge synthétique : 40 joueurs et 100 bots, tick inférieur à 50 ms', (
   const worst = durations[durations.length - 1];
   assert.ok(p95 < 50, 'p95 du tick = ' + p95.toFixed(2) + ' ms');
   assert.ok(worst < 50, 'tick maximal = ' + worst.toFixed(2) + ' ms');
-  console.log('Benchmark phase 1 — 40 joueurs + 100 bots simulés : p95=' + p95.toFixed(2) + ' ms, max=' + worst.toFixed(2) + ' ms');
+  console.log('Benchmark phase 1 — 40 joueurs + 100 bots actifs : p95=' + p95.toFixed(2) + ' ms, max=' + worst.toFixed(2) + ' ms');
 });
