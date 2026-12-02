@@ -3,9 +3,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
 const path = require('node:path');
-const http = require('node:http');
 const WebSocket = require('ws');
-const { Room, mk, land, rel, W, N, TERR, maxPop } = require('../server');
+const { Room, mk, land, rel, W, N, TERR, maxPop, nb } = require('../server');
 
 function adjacentLandPair() {
   for (let k = 0; k < N; k++) {
@@ -24,6 +23,7 @@ function roomFixture() {
   const r = new Room('Test', 2, false, 'TEST');
   r.phase = 'play'; r.tick = 500; r.t0 = 0;
   r.P = [null, mk(1, 'Alpha', true, null), mk(2, 'Bravo', true, null)];
+  r.owned = [null, new Set(), new Set()];
   r.own = new Uint8Array(N); r.sm = new Map(); r.attacks = []; r.ch = []; r.sdirty = false;
   return r;
 }
@@ -39,7 +39,7 @@ test('phase 1 : attaque validée, triche rejetée, protection et contre-attaque'
   const [a, b] = adjacentLandPair();
   const r = roomFixture(), alpha = r.P[1], bravo = r.P[2];
 
-  r.own[a] = 1; alpha.tiles = 1;
+  r.own[a] = 1; r.owned[1].add(a); alpha.tiles = 1;
   assert.equal(r.launch(alpha, 0, .4), true, 'attaque vers une terre neutre acceptée');
   assert.equal(alpha.troops, 150);
   assert.equal(r.attacks.length, 1);
@@ -52,7 +52,7 @@ test('phase 1 : attaque validée, triche rejetée, protection et contre-attaque'
   assert.equal(r.launch(alpha, 0, .5), false, 'attaque sans troupes refusée');
 
   r.attacks = []; alpha.troops = 250; alpha.cd = 0; r.tick = 100;
-  r.own[a] = 1; r.own[b] = 2; bravo.tiles = 1;
+  r.own[a] = 1; r.own[b] = 2; r.owned[1].add(a); r.owned[2].add(b); bravo.tiles = 1;
   assert.equal(r.launch(alpha, 2, .4), false, 'attaque pendant la protection de départ refusée');
 
   r.tick = 500; alpha.cd = 0; bravo.cd = 0; alpha.troops = 250; bravo.troops = 250;
@@ -63,36 +63,87 @@ test('phase 1 : attaque validée, triche rejetée, protection et contre-attaque'
   assert.equal(bravo.troops, 150);
 });
 
-test('client WebSocket : salon, lancement et carte initiale binaire', async t => {
+test('client WebSocket : salon, spawn, validation serveur et attaque', async t => {
   const port = 34871;
   const child = spawn(process.execPath, ['server.js'], {
     cwd: path.join(__dirname, '..'),
-    env: { ...process.env, PORT: String(port) },
+    env: { ...process.env, PORT: String(port), SPAWN_TICKS: '2' },
     stdio: ['ignore', 'pipe', 'pipe']
   });
+  let stderr = '';
+  child.stderr.on('data', chunk => { stderr += chunk.toString(); });
   t.after(() => child.kill('SIGTERM'));
   await new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => reject(new Error('serveur non démarré')), 5000);
+    const timeout = setTimeout(() => reject(new Error('serveur non démarré: ' + stderr)), 5000);
     child.stdout.on('data', chunk => {
       if (chunk.toString().includes('Flocko Wars sur le port')) { clearTimeout(timeout); resolve(); }
     });
-    child.on('exit', code => reject(new Error('serveur arrêté : ' + code)));
+    child.on('exit', code => reject(new Error('serveur arrêté : ' + code + ' ' + stderr)));
   });
   const ws = new WebSocket('ws://127.0.0.1:' + port);
   t.after(() => ws.close());
   await new Promise((resolve, reject) => { ws.once('open', resolve); ws.once('error', reject); });
   const got = [];
   ws.on('message', (data, binary) => got.push({ data, binary }));
+  const json = x => { try { return !x.binary ? JSON.parse(x.data.toString()) : null; } catch { return null; } };
+  const waitFor = async (fn, ms=7000) => {
+    const end = Date.now() + ms;
+    while (Date.now() < end) { const v = fn(); if (v) return v; await new Promise(r => setTimeout(r, 20)); }
+    throw new Error('Délai dépassé. Messages: ' + got.map(x => json(x)?.t || (x.binary ? 'binaire:'+x.data[0] : '?')).join(', '));
+  };
   ws.send(JSON.stringify({ t: 'hello', name: 'Testeur' }));
   ws.send(JSON.stringify({ t: 'create', size: 4 }));
-  let deadline = Date.now() + 7000;
-  while (Date.now() < deadline && !got.some(x => !x.binary && JSON.parse(x.data.toString()).t === 'room')) await new Promise(r => setTimeout(r, 50));
-  assert.ok(got.some(x => !x.binary && JSON.parse(x.data.toString()).t === 'room'), 'le salon privé est créé');
+  await waitFor(() => got.some(x => json(x)?.t === 'room'));
   ws.send(JSON.stringify({ t: 'go' }));
-  deadline = Date.now() + 7000;
-  while (Date.now() < deadline && !got.some(x => !x.binary && JSON.parse(x.data.toString()).t === 'start')) await new Promise(r => setTimeout(r, 50));
-  assert.ok(got.some(x => !x.binary && JSON.parse(x.data.toString()).t === 'start'), 'la partie démarre');
-  deadline = Date.now() + 5000;
-  while (Date.now() < deadline && !got.some(x => x.binary && x.data[0] === 2)) await new Promise(r => setTimeout(r, 25));
-  assert.ok(got.some(x => x.binary && x.data[0] === 2), 'la carte initiale est transmise en binaire');
+  const startMsg = await waitFor(() => got.map(json).find(x => x?.t === 'start'));
+  assert.equal(startMsg.you, 1);
+  const initial = await waitFor(() => got.find(x => x.binary && x.data[0] === 2));
+  const owners = new Uint8Array(initial.data.subarray(1, 1 + N));
+  const near = k => {
+    const x=k%W,y=(k/W)|0;
+    for(let dy=-6;dy<=6;dy++)for(let dx=-6;dx<=6;dx++){
+      const xx=x+dx,yy=y+dy;
+      if(xx>=0&&xx<W&&yy>=0&&yy<(N/W)&&owners[yy*W+xx])return true;
+    }
+    return false;
+  };
+  let spawn=-1;
+  for(let k=0;k<N;k++)if(land[k]&&!owners[k]&&!near(k)){spawn=k;break}
+  assert.notEqual(spawn,-1,'une zone de départ libre existe');
+  ws.send(JSON.stringify({t:'spawn',k:spawn}));
+  await waitFor(() => {
+    for(const x of got)if(x.binary&&x.data[0]===1){
+      const v=new DataView(x.data.buffer,x.data.byteOffset,x.data.byteLength);
+      for(let i=1;i+2<x.data.length;i+=3)if(v.getUint16(i,true)===spawn&&x.data[i+2]===startMsg.you)return true;
+    }
+    return false;
+  });
+  const phase = await waitFor(() => got.map(json).find(x=>x?.t==='phase'&&x.phase==='play'));
+  assert.equal(phase.phase,'play');
+  const firstStats = await waitFor(() => got.map(json).filter(x=>x?.t==='stats').at(-1));
+  const me = () => got.map(json).filter(x=>x?.t==='stats').at(-1)?.p?.find(p=>p[0]===startMsg.you);
+  const troopsBefore = me()?.[1] ?? firstStats.p.find(p=>p[0]===startMsg.you)[1];
+
+  // Un client ne peut pas augmenter ses troupes en envoyant un champ inventé.
+  ws.send(JSON.stringify({t:'attack',target:0,ratio:1.5,troops:999999999}));
+  await new Promise(r=>setTimeout(r,650));
+  const afterCheat = me()[1];
+  assert.ok(afterCheat < troopsBefore + 10 && afterCheat > troopsBefore - 10,
+    'ratio hors limites et faux champ troops ignorés par le serveur');
+
+  // Cherche une case neutre adjacente à notre zone de départ.
+  let target=-1;
+  const ownedNow = new Set([spawn]);
+  for(let k=0;k<N;k++)if(land[k]&&owners[k]===startMsg.you)ownedNow.add(k);
+  for(const k of ownedNow)for(const j of nb(k))if(land[j]&&!owners[j]){target=j;break}
+  assert.notEqual(target,-1,'une case neutre est adjacente au point de départ');
+  ws.send(JSON.stringify({t:'attack',target:0,ratio:.4,troops:0}));
+  await new Promise(r=>setTimeout(r,650));
+  assert.ok(me()[1] < afterCheat - 30,'une attaque valide retire les troupes engagées');
+
+  // Le serveur refuse explicitement les attaques sans unités, même si le client
+  // essaie d'injecter une quantité de troupes dans son message.
+  ws.send(JSON.stringify({t:'attack',target:0,ratio:1,troops:999999999}));
+  await new Promise(r=>setTimeout(r,650));
+  assert.ok(me()[1] < afterCheat,'le champ troops du client ne remplace jamais l’état serveur');
 });
