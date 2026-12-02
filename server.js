@@ -4,7 +4,7 @@ const server=http.createServer(app),wss=new WebSocketServer({server,maxPayload:2
 const M=JSON.parse(fs.readFileSync(path.join(__dirname,'public/map.json'))),W=M.w,H=M.h,N=W*H,bits=Buffer.from(M.data,'base64');
 const land=new Uint8Array(N);let LAND=0;for(let k=0;k<N;k++){land[k]=(bits[k>>3]>>(k&7))&1;LAND+=land[k]}
 const rb=Buffer.from(M.rel,'base64'),rel=new Uint8Array(N);for(let k=0;k<N;k++)rel[k]=(rb[k>>2]>>((k&3)*2))&3;
-const TERR=[{sp:1,cost:1},{sp:1.7,cost:1.5},{sp:3,cost:2.5}],PROT=300;
+const TERR=[{sp:1,cost:1},{sp:1.7,cost:1.5},{sp:3,cost:2.5}],PROT=300,SPAWN_TICKS=Math.max(1,Number(process.env.SPAWN_TICKS)||150);
 const maxPop=p=>2000+p.tiles*40+p.n[0]*1500;
 const BASE=[120,150,100,200],RAIL=30,POST=8;
 const nb=k=>{const x=k%W,r=[];if(x>0)r.push(k-1);if(x<W-1)r.push(k+1);if(k>=W)r.push(k-W);if(k<N-W)r.push(k+W);return r};
@@ -24,7 +24,7 @@ class Room{
   else{const p=this.P.find(p=>p&&p.ws===ws);if(p){p.ws=null;p.human=false}if(![...this.clients].length)this.destroy()}}
  destroy(){clearInterval(this.timer);rooms.delete(this.id);if(this.pub)ensurePublic()}
  begin(){
-  this.phase='spawn';this.left=150;const used=new Set(),hs=this.humans();this.P=[null];this.sm=new Map();this.own=new Uint8Array(N);this.owned=[null];this.attacks=[];this.ch=[];this.tick=0;
+  this.phase='spawn';this.left=SPAWN_TICKS;const used=new Set(),hs=this.humans();this.P=[null];this.sm=new Map();this.own=new Uint8Array(N);this.owned=[null];this.attacks=[];this.ch=[];this.tick=0;
   hs.forEach(ws=>{used.add(ws.name);this.P.push(mk(this.P.length,ws.name,true,ws))});
   while(this.P.length-1<Math.max(this.size,2)){let n;do{n=A2[Math.random()*A2.length|0]+A1[Math.random()*A1.length|0]+(Math.random()<.4?(Math.random()*99|0):'')}while(used.has(n));used.add(n);this.P.push(mk(this.P.length,n,false,null))}
   this.owned=Array.from({length:this.P.length},()=>new Set());\n  for(let i=hs.length+1;i<this.P.length;i++){let t=0,s;do{s=Math.random()*N|0;t++}while((!land[s]||this.near(s,12))&&t<8000);this.claim(i,s)}
@@ -122,4 +122,4 @@ const lobbyTimer=setInterval(()=>{
 },1000);lobbyTimer.unref();
 const pingTimer=setInterval(()=>{for(const ws of wss.clients){if(!ws.alive)return ws.terminate();ws.alive=false;ws.ping()}},25000);pingTimer.unref();
 if(require.main===module)server.listen(process.env.PORT||3000,()=>console.log('Flocko Wars sur le port',process.env.PORT||3000,'-',LAND,'tuiles de terre'));
-else module.exports={Room,mk,land,rel,coast,W,N,LAND,server,wss,TERR,maxPop};
+else module.exports={Room,mk,land,rel,coast,W,N,LAND,server,wss,TERR,maxPop,nb};
