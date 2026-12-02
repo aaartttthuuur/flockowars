@@ -31,7 +31,7 @@ npm test
 npm start
 ``
 
-Les tests couvrent les calculs de population, les attaques valides, les ratios hors limites, les attaques sans troupes, la protection de départ, les contre-attaques, un scénario client WebSocket réel et un benchmark synthétique de 40 joueurs + 100 bots. Le benchmark mesure 30 ticks et vérifie p95 et maximum sous 50 ms.
+Les tests couvrent les calculs de population, les attaques valides, les ratios hors limites, les attaques sans troupes, la protection de départ, les contre-attaques, un scénario client WebSocket réel et un test d’intégration WebSocket (salon, spawn, attaque et messages falsifiés), la syntaxe du client Canvas et un benchmark de 40 joueurs + 100 bots actifs (expansion et ordres d’attaque). Le benchmark mesure 30 ticks et vérifie p95 et maximum sous 50 ms.
 
 Le workflow GitHub Actions exécute les tests et produit un ZIP de livraison téléchargeable dans les artefacts du workflow (push sur `main`).
 
