@@ -31,7 +31,7 @@ header h1{font-size:1.15rem;margin:0}
 input[type=range]{accent-color:var(--accent);width:130px}
 main{flex:1;display:flex;min-height:0}
 #wrap{flex:1;min-width:0;position:relative}
-#menu{position:absolute;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px;display:flex;flex-direction:column;gap:4px}
+#menu{position:absolute;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px;display:flex;flex-direction:column;gap:4px;max-height:min(72vh,560px);overflow:auto;overscroll-behavior:contain}
 #menu button{text-align:left}#menu button:disabled{opacity:.45;cursor:not-allowed}
 canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
 aside{width:210px;padding:12px;background:var(--panel);border-left:1px solid var(--line);overflow:auto}
@@ -179,7 +179,7 @@ function msg(m){
  else if(m.t==='room'){show('wait');$('wname').textContent=m.name;$('wc').textContent=m.players.length;$('wmax').textContent=m.max;
   $('wcode').textContent=(m.code?'Code : '+m.code+' · ':'')+(m.mode==='blitz'?'Blitz':m.mode==='domination'?'Domination':'Classique')+' · '+(m.map==='archipelago'?'Archipel':m.map==='highlands'?'Hautes terres':'Monde');$('wtimer').textContent=m.in!==null?' · départ dans '+m.in+' s':'';
   $('plist').innerHTML=m.players.map(p=>`<span class="chip">${esc(p)}</span>`).join('');$('go').classList.toggle('hide',!(m.host&&m.code))}
- else if(m.t==='err'){$('err').textContent=m.msg;$('st').textContent=m.msg;}
+ else if(m.t==='err'){$('err').textContent=m.msg;if($('st'))$('st').textContent=m.msg;}
  else if(m.t==='start'){applyMapVariant(m.map||'world');you=m.you;names=[];rgb=[];stats=[];structs.clear();alliances=[];invites=[];humans=[];menu(null);m.players.forEach(p=>names[p.id]=p.name);own.fill(0);paintAll();phase='spawn';left=m.left/10;
   $('tw').value=50;$('twv').textContent='50 %';show('game');$('msg').classList.add('hide');fit();view.t=Date.now()}
  else if(m.t==='phase'){phase=m.phase;prot=Date.now()+(m.prot||0)*1000;$('st').textContent=''}
