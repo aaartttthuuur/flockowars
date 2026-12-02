@@ -85,7 +85,7 @@ class Room{
     if(this.own[k]!==t||!nb(k).some(j=>this.own[j]===p.id))continue;
     const T=TERR[rel[k]],dens=tp?tp.troops/Math.max(1,tp.tiles):0,pd=t&&this.posted(k,t),cost=(t?2+dens*1.2:2.5)*T.cost*(pd?1.6:1);
     if(at.troops<cost){stop=true;break}
-    at.troops-=cost;budget-=T.sp*(pd?1.5:1);if(tp)tp.troops=Math.max(0,tp.troops-dens*.6);this.set(k,p.id);at.rescan=false;
+    at.troops-=cost;budget-=T.sp*(pd?1.5:1);if(tp)tp.troops=Math.max(0,tp.troops-dens*.6*T.cost);this.set(k,p.id);at.rescan=false;
     for(const j of nb(k))if(land[j]&&this.own[j]===t)at.fr.push(j)}
    if(stop||at.troops<2){p.troops+=at.troops;this.attacks.splice(this.attacks.indexOf(at),1)}}
   for(const p of this.P.slice(1))if(p.alive&&p.tiles<=0){p.alive=false;this.attacks=this.attacks.filter(a=>{if(a.p===p||a.t===p.id){a.p.troops+=a.troops;return false}return true});send(p.ws,{t:'dead'})}
@@ -115,11 +115,11 @@ wss.on('connection',ws=>{
  ws.on('close',()=>{if(ws.room)ws.room.remove(ws)});
  ws.on('error',()=>{});
 });
-setInterval(()=>{
+const lobbyTimer=setInterval(()=>{
  for(const r of rooms.values())if(r.phase==='lobby'&&r.startAt&&Date.now()>=r.startAt&&r.clients.size)r.begin();
  const list=[...rooms.values()].filter(r=>r.pub).map(r=>({id:r.id,name:r.name,n:r.clients.size,max:r.size,st:r.phase,in:r.startAt&&r.phase==='lobby'?Math.max(0,Math.ceil((r.startAt-Date.now())/1000)):null}));
  for(const ws of wss.clients){if(ws.room){const r=ws.room;if(r.phase==='lobby')send(ws,{t:'room',name:r.name,code:r.code||null,host:r.host===ws,players:[...r.clients].map(c=>c.name),max:r.size,in:r.startAt?Math.max(0,Math.ceil((r.startAt-Date.now())/1000)):null})}else send(ws,{t:'lobbies',list})}
-},1000);
-setInterval(()=>{for(const ws of wss.clients){if(!ws.alive)return ws.terminate();ws.alive=false;ws.ping()}},25000);
+},1000);lobbyTimer.unref();
+const pingTimer=setInterval(()=>{for(const ws of wss.clients){if(!ws.alive)return ws.terminate();ws.alive=false;ws.ping()}},25000);pingTimer.unref();
 if(require.main===module)server.listen(process.env.PORT||3000,()=>console.log('Flocko Wars sur le port',process.env.PORT||3000,'-',LAND,'tuiles de terre'));
 else module.exports={Room,mk,land,rel,coast,W,N,LAND,server,wss,TERR,maxPop};
