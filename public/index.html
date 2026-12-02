@@ -71,7 +71,7 @@ aside h2{margin:0 0 8px}#dip button{font-size:.72rem;padding:4px 7px}#dip .row{f
 <section id="game" class="hide">
 <header>
 <h1>Flocko Wars</h1><span id="st"></span>
-<span>Troupes <b id="tr">0</b></span><span>Travailleurs <b id="wk">0</b></span><span>Or <b id="gd">0</b></span><span>Pop. <b id="pp">0</b></span><span>Territoire <b id="ti">0</b> %</span>
+<span>Troupes <b id="tr">0</b></span><span>Travailleurs <b id="wk">0</b></span><span>Or <b id="gd">0</b></span><span>Navires <b id="sh">0</b></span><span>Missiles <b id="mi">0</b></span><span>Pop. <b id="pp">0</b></span><span>Territoire <b id="ti">0</b> %</span>
 <label class="ctl">Force d’attaque <input id="ratio" type="range" min="5" max="100" value="40"><b id="rv">40 %</b></label>
 <label class="ctl">Troupes / travailleurs <input id="tw" type="range" min="0" max="100" value="50"><b id="twv">50 %</b></label>
 <button class="alt" id="quit">Quitter</button>
@@ -82,7 +82,7 @@ aside h2{margin:0 0 8px}#dip button{font-size:.72rem;padding:4px 7px}#dip .row{f
 
 <script>
 const $=id=>document.getElementById(id),esc=s=>s.replace(/[<>&"]/g,'');
-let alliances=[],invites=[],humans=[],structs=new Map(),costs=[120,150,100,200],coast,myGold=0,rel,ws,MAP,W,H,N,land,own,off,octx,img,rgb=[],names=[],stats=[],you=0,phase='',left=0,prot=0,dirty=true,view={s:1,x:0,y:0},cache={};
+let alliances=[],invites=[],humans=[],structs=new Map(),costs=[120,150,100,200,520,360],coast,myGold=0,rel,ws,MAP,W,H,N,land,own,off,octx,img,rgb=[],names=[],stats=[],you=0,phase='',left=0,prot=0,dirty=true,navalSource=null,missileSource=null,view={s:1,x:0,y:0},cache={};
 const SH=[1,.9,.76],hsl=(h,s,l)=>{s/=100;l/=100;const f=n=>{const k=(n+h/30)%12,a=s*Math.min(l,1-l);return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))))};return[f(0),f(8),f(4)]};
 const css=v=>{const c=getComputedStyle(document.documentElement).getPropertyValue(v).trim();return[1,3,5].map(i=>parseInt(c.slice(i,i+2),16))};
 const colorOf=id=>rgb[id]||(rgb[id]=hsl(id===you?205:(id*137.5)%360,65,id===you?45:52));
@@ -125,6 +125,8 @@ function msg(m){
  else if(m.t==='stats'){stats=m.p;hud()}
  else if(m.t==='costs')costs=m.c
  else if(m.t==='diplomacy'){alliances=m.alliances||[];invites=m.invites||[];humans=m.humans||[];hudDiplomacy()}
+ else if(m.t==='naval')$('st').textContent=m.status==='launched'?'Débarquement lancé · arrivée dans '+Math.ceil(m.eta/10)+' s':m.status==='landed'?'Débarquement réussi':m.status==='repelled'?'Débarquement repoussé':m.status==='returned'?'Flotte rentrée':'Débarquement en cours';
+ else if(m.t==='strike')$('st').textContent=m.status==='launched'?'Missile lancé':m.status==='intercepted'?'Missile intercepté par la défense antiaérienne':m.status==='impact'?'Impact de missile':'Frappe annulée';
  else if(m.t==='sd'){structs=new Map(m.s.map(s=>[s[0],[s[1],s[2]]]));dirty=true}
  else if(m.t==='dead')$('st').textContent='Tu es éliminé, tu observes la partie.'
  else if(m.t==='over'){phase='over';$('mt').textContent=m.winner===you?'Victoire !':'Partie terminée : '+esc(names[m.winner]||'personne')+' gagne';$('msg').classList.remove('hide')}}
@@ -144,7 +146,7 @@ function hudDiplomacy(){
  box.querySelectorAll('button[data-dip]').forEach(b=>b.onclick=()=>send({t:'diplomacy',action:b.dataset.dip,target:+b.dataset.id}));
 }
 function hud(){const total=MAP.land,me=stats.find(s=>s[0]===you);
- if(me){$('tr').textContent=me[1];$('wk').textContent=me[2];$('gd').textContent=me[3];myGold=me[3];$('pp').textContent=(me[1]+me[2])+' / '+me[6];$('ti').textContent=(me[4]/total*100).toFixed(1)}
+ if(me){$('tr').textContent=me[1];$('wk').textContent=me[2];$('gd').textContent=me[3];$('sh').textContent=me[7]||0;$('mi').textContent=me[8]||0;myGold=me[3];$('pp').textContent=(me[1]+me[2])+' / '+me[6];$('ti').textContent=(me[4]/total*100).toFixed(1)}
  const row=s=>`<div class="row${s[5]?'':' dead'}${s[0]===you?' me':''}"><span class="sw" style="background:rgb(${colorOf(s[0])})"></span><span class="n">${esc(names[s[0]]||'')}</span><span style="margin-left:auto">${(s[4]/total*100).toFixed(0)} %</span></div>`;
  hudDiplomacy();const so=[...stats].sort((a,b)=>b[4]-a[4]),top=so.slice(0,8);$('lb').innerHTML=top.map(row).join('')+(me&&!top.includes(me)?'<hr>'+row(me):'')}
 
@@ -157,7 +159,7 @@ function frame(){requestAnimationFrame(frame);if($('game').classList.contains('h
  if(phase==='play'&&Date.now()<prot)$('st').textContent='Protection de départ : '+Math.ceil((prot-Date.now())/1000)+' s';else if(phase==='play'&&$('st').textContent.startsWith('Protection'))$('st').textContent='';
  if(!dirty)return;dirty=false;octx.putImageData(img,0,0);const w=css('--water');ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=`rgb(${w})`;ctx.fillRect(0,0,cv.width,cv.height);
  ctx.imageSmoothingEnabled=false;ctx.setTransform(view.s,0,0,view.s,view.x,view.y);ctx.drawImage(off,0,0);drawStructs()}
-const NAMES_S=['Ville','Port','Poste de défense','Usine'];
+const NAMES_S=['Ville','Port','Poste de défense','Usine','Silo de missiles','Batterie antiaérienne'];
 function drawStructs(){ctx.setTransform(1,0,0,1,0,0);const sx=k=>view.x+((k%W)+.5)*view.s,sy=k=>view.y+(((k/W)|0)+.5)*view.s,r=Math.max(3.5,view.s*.9*(devicePixelRatio||1)/(devicePixelRatio||1));
  const all=[...structs.entries()];ctx.lineWidth=1;ctx.strokeStyle='rgba(255,255,255,.55)';ctx.beginPath();
  for(const[k,s]of all)if(s[0]===3)for(const[j,o]of all)if(o[0]!==3&&o[1]===s[1]&&Math.hypot(j%W-k%W,((j/W)|0)-((k/W)|0))<=30){ctx.moveTo(sx(k),sy(k));ctx.lineTo(sx(j),sy(j))}ctx.stroke();
@@ -165,9 +167,10 @@ function drawStructs(){ctx.setTransform(1,0,0,1,0,0);const sx=k=>view.x+((k%W)+.
   if(s[0]===0)ctx.rect(x-r,y-r,2*r,2*r);else if(s[0]===1){ctx.moveTo(x,y-r*1.2);ctx.lineTo(x+r*1.2,y);ctx.lineTo(x,y+r*1.2);ctx.lineTo(x-r*1.2,y)}
   else if(s[0]===2){ctx.moveTo(x,y-r*1.2);ctx.lineTo(x+r*1.1,y+r);ctx.lineTo(x-r*1.1,y+r)}else ctx.arc(x,y,r,0,7);ctx.closePath();ctx.fill();ctx.stroke()}}
 function menu(k,cx,cy){const m=$('menu');if(!k){m.classList.add('hide');return}
- m.innerHTML=NAMES_S.map((n,i)=>`<button data-t="${i}" ${(myGold<costs[i]||structs.has(k)||(i===1&&!coast[k]))?'disabled':''}>${n} · ${costs[i]} or${i===1&&!coast[k]?' (côte)':''}</button>`).join('');
+ const current=structs.get(k),extras=current&&current[0]===1?'<button data-naval="1">Préparer un débarquement</button>':current&&current[0]===4?'<button data-missile="1">Préparer une frappe</button>':'';
+ m.innerHTML=NAMES_S.map((n,i)=>`<button data-t="${i}" ${(myGold<costs[i]||structs.has(k)||(i===1&&!coast[k]))?'disabled':''}>${n} · ${costs[i]} or${i===1&&!coast[k]?' (côte)':''}</button>`).join('')+extras;
  const r=$('wrap').getBoundingClientRect();m.style.left=Math.min(cx-r.left,r.width-190)+'px';m.style.top=Math.min(cy-r.top,r.height-170)+'px';m.classList.remove('hide');
- m.onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){send({t:'build',type:+b.dataset.t,k});menu(0)}}}
+ m.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.naval){navalSource=k;missileSource=null;$('st').textContent='Choisis une côte ennemie pour le débarquement';menu(0);return}if(b.dataset.missile){missileSource=k;navalSource=null;$('st').textContent='Choisis un territoire ennemi à frapper';menu(0);return}if(b.dataset.t!==undefined){send({t:'build',type:+b.dataset.t,k});menu(0)}}}
 function zoom(f,cx,cy){const s=Math.min(view.min*14,Math.max(view.min*.8,view.s*f)),r=s/view.s;view.x=cx-(cx-view.x)*r;view.y=cy-(cy-view.y)*r;view.s=s;dirty=true}
 const ptr=new Map();let moved=0,pd=0;
 cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;zoom(e.deltaY<0?1.2:1/1.2,(e.clientX-r.left)*d,(e.clientY-r.top)*d)},{passive:false});
@@ -179,7 +182,9 @@ cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;
 cv.addEventListener('pointerup',e=>{const was=ptr.size===1&&moved<6;ptr.delete(e.pointerId);if(!was)return;
  const r=cv.getBoundingClientRect(),d=devicePixelRatio||1,x=Math.floor(((e.clientX-r.left)*d-view.x)/view.s),y=Math.floor(((e.clientY-r.top)*d-view.y)/view.s);
  if(x<0||x>=W||y<0||y>=H)return;const k=y*W+x;if(!land[k])return;
- if(phase==='spawn')send({t:'spawn',k});else if(phase==='play'&&own[k]===you)menu(k,e.clientX,e.clientY);else if(phase==='play')send({t:'attack',target:own[k],ratio:$('ratio').value/100})});
+ if(phase==='spawn')send({t:'spawn',k});else if(phase==='play'&&navalSource!==null){send({t:'land',source:navalSource,target:k,ratio:$('ratio').value/100});navalSource=null}
+ else if(phase==='play'&&missileSource!==null){send({t:'missile',target:k});missileSource=null}
+ else if(phase==='play'&&own[k]===you)menu(k,e.clientX,e.clientY);else if(phase==='play')send({t:'attack',target:own[k],ratio:$('ratio').value/100})});
 cv.addEventListener('pointercancel',e=>ptr.delete(e.pointerId));
 boot();
 </script>
