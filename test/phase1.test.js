@@ -107,14 +107,14 @@ test('client WebSocket : salon, spawn, validation serveur et attaque', async t =
     }
     return false;
   };
-  let spawn=-1;
-  for(let k=0;k<N;k++)if(land[k]&&!owners[k]&&!near(k)){spawn=k;break}
-  assert.notEqual(spawn,-1,'une zone de départ libre existe');
-  ws.send(JSON.stringify({t:'spawn',k:spawn}));
+  let spawnTile=-1;
+  for(let k=0;k<N;k++)if(land[k]&&!owners[k]&&!near(k)){spawnTile=k;break}
+  assert.notEqual(spawnTile,-1,'une zone de départ libre existe');
+  ws.send(JSON.stringify({t:'spawn',k:spawnTile}));
   await waitFor(() => {
     for(const x of got)if(x.binary&&x.data[0]===1){
       const v=new DataView(x.data.buffer,x.data.byteOffset,x.data.byteLength);
-      for(let i=1;i+2<x.data.length;i+=3)if(v.getUint16(i,true)===spawn&&x.data[i+2]===startMsg.you)return true;
+      for(let i=1;i+2<x.data.length;i+=3)if(v.getUint16(i,true)===spawnTile&&x.data[i+2]===startMsg.you)return true;
     }
     return false;
   });
@@ -133,7 +133,7 @@ test('client WebSocket : salon, spawn, validation serveur et attaque', async t =
 
   // Cherche une case neutre adjacente à notre zone de départ.
   let target=-1;
-  const ownedNow = new Set([spawn]);
+  const ownedNow = new Set([spawnTile]);
   for(let k=0;k<N;k++)if(land[k]&&owners[k]===startMsg.you)ownedNow.add(k);
   for(const k of ownedNow)for(const j of nb(k))if(land[j]&&!owners[j]){target=j;break}
   assert.notEqual(target,-1,'une case neutre est adjacente au point de départ');
