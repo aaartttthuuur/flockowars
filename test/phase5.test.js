@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {Room,LAND,W,makeRoomMap}=require('../server');
+const {Room,LAND,W,N,mk,makeRoomMap}=require('../server');
 
 test('phase 5 : les modes et profils de carte sont validés',()=>{
  const classic=new Room('Classique',12,false,'A','classic','world');
