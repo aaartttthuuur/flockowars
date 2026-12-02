@@ -21,3 +21,11 @@ Les WebSockets passent sur le meme port, rien d'autre a configurer.
 Clique sur une de tes tuiles en jeu pour construire : Ville (+1500 de population max), Port (côte, or passif, bateaux en phase 3),
 Poste de défense (attaques x1,6 plus coûteuses dans 8 tuiles), Usine (trains vers les structures à moins de 30 tuiles, or en plus).
 Le prix de chaque type augmente de 35 % à chaque construction. Une structure conquise change de propriétaire.
+
+## Tests automatiques
+
+```bash
+npm test
+```
+
+La suite vérifie la carte et le relief, le plafond démographique, les attaques valides, le rejet des ratios et des attaques sans troupes, la protection de départ, la neutralisation des contre-attaques opposées et un handshake WebSocket réel avec réception de la carte initiale en binaire.
