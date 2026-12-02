@@ -51,6 +51,7 @@ aside h2{margin:0 0 8px}#dip button{font-size:.72rem;padding:4px 7px}#dip .row{f
 .sw{width:12px;height:12px;border-radius:50%;flex:none}
 #msg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,15,22,.7)}
 #msg div{background:var(--panel);padding:24px 32px;border-radius:10px;text-align:center}
+#game:fullscreen{height:100dvh;width:100vw;background:var(--bg)}
 @media (max-width:700px){
  header{flex-wrap:nowrap;gap:8px;padding:8px;overflow-x:auto;white-space:nowrap}
  header h1{font-size:1rem}
@@ -135,8 +136,11 @@ function paint(k,w,l){const o=own[k],c=!land[k]?w:o?colorOf(o):l,i=k*4,d=img.dat
 function paintAll(){if(!img)return;const w=css('--water'),l=css('--land');for(let k=0;k<N;k++)paint(k,w,l);dirty=true}
 function applyMapVariant(mode){
  land.set(baseLand);rel.set(baseRel);
- if(mode==='archipelago')for(let k=0;k<N;k++)if(land[k]){const x=k%W,y=(k/W)|0,wave=Math.sin(x*.021)+Math.cos(y*.026)+.45*Math.sin((x-y)*.014);if(wave<-.15)land[k]=0}
- else if(mode==='highlands')for(let k=0;k<N;k++)if(land[k])rel[k]=Math.min(2,rel[k]+1);
+ if(mode==='archipelago'){
+  for(let k=0;k<N;k++)if(land[k]){const x=k%W,y=(k/W)|0,wave=Math.sin(x*.021)+Math.cos(y*.026)+.45*Math.sin((x-y)*.014);if(wave<-.15)land[k]=0}
+ }else if(mode==='highlands'){
+  for(let k=0;k<N;k++)if(land[k])rel[k]=Math.min(2,rel[k]+1);
+ }
  coast.fill(0);landCount=0;
  for(let k=0;k<N;k++)if(land[k]){landCount++;const x=k%W;if((x>0&&!land[k-1])||(x<W-1&&!land[k+1])||(k>=W&&!land[k-W])||(k<N-W&&!land[k+W]))coast[k]=1}
  paintAll();

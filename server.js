@@ -87,7 +87,7 @@ class Room{
   p.gr=p.n[1]*.1;for(const f of mine)if(f.type===3){let c=0;for(const s of mine)if(s.type!==3&&Math.hypot((s.k%W)-(f.k%W),((s.k/W)|0)-((f.k/W)|0))<=RAIL)c++;p.gr+=c*.03}}
  build(p,ty,k){
   if(!p.alive||this.phase!=='play'||!Number.isInteger(ty)||ty<0||ty>5||!Number.isInteger(k)||k<0||k>=N||this.tick<p.bcd)return false;
-  if(!this.land[k]||this.own[k]!==p.id||this.sm.has(k)||(ty===1&&!this.coast[k])){send(p.ws,{t:'err',msg:ty===1&&!coast[k]?'Un port doit être sur la côte.':'Emplacement invalide.'});return false}
+  if(!this.land[k]||this.own[k]!==p.id||this.sm.has(k)||(ty===1&&!this.coast[k])){send(p.ws,{t:'err',msg:ty===1&&!this.coast[k]?'Un port doit être sur la côte.':'Emplacement invalide.'});return false}
   const c=this.cost(p,ty);if(p.gold<c){send(p.ws,{t:'err',msg:'Pas assez d’or.'});return false}
   p.gold-=c;p.bcd=this.tick+5;this.sm.set(k,{k,type:ty,owner:p.id});this.recalc(p);this.sdirty=true;return true}
  launchLanding(p,source,target,ratio){
@@ -119,7 +119,7 @@ class Room{
  aaAt(k,owner){if(!owner)return 0;let count=0;for(const s of this.sm.values())if(s.type===5&&s.owner===owner&&Math.hypot(s.k%W-k%W,((s.k/W)|0)-((k/W)|0))<=16)count++;return count}
  posted(k,t){for(const s of this.sm.values())if(s.type===2&&s.owner===t){const dx=(s.k%W)-(k%W),dy=((s.k/W)|0)-((k/W)|0);if(dx*dx+dy*dy<=POST*POST)return true}return false}
  botBuild(p){const tot=p.troops+p.workers,ty=tot>maxPop(p)*.8?0:[1,2,3,0][Math.random()*4|0];if(p.gold<this.cost(p,ty))return;
-  const s0=Math.random()*N|0;for(let i=0;i<N;i++){const k=(s0+i)%N;if(this.own[k]===p.id&&(ty!==1||coast[k])&&!this.sm.has(k)){this.build(p,ty,k);return}}}
+  const s0=Math.random()*N|0;for(let i=0;i<N;i++){const k=(s0+i)%N;if(this.own[k]===p.id&&(ty!==1||this.coast[k])&&!this.sm.has(k)){this.build(p,ty,k);return}}}
  bcast(b){for(const ws of this.clients)if(ws.readyState===1)ws.send(b)}
  jb(o){const s=JSON.stringify(o);for(const ws of this.clients)if(ws.readyState===1)ws.send(s)}
  launch(p,t,ratio){
@@ -170,7 +170,7 @@ class Room{
    const p=a.p,owner=this.own[a.target];
    if(!p.alive||owner===p.id||(owner&&this.allied(p.id,owner))){p.troops+=a.troops*.8;send(p.ws,{t:'naval',status:'returned'});continue}
    const power=a.troops,defender=owner?Math.max(45,this.P[owner].troops*.45):24;
-   const resistance=defender*TERR[rel[a.target]].cost;
+   const resistance=defender*TERR[this.rel[a.target]].cost;
    if(power>resistance){
     if(owner)this.P[owner].troops=Math.max(0,this.P[owner].troops-a.troops*.12);
     this.set(a.target,p.id);p.troops+=Math.max(0,power-resistance)*.1;

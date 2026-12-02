@@ -24,3 +24,21 @@ test('phase 5 : les cases côtières correspondent bien à une case maritime voi
   assert.ok(found,'chaque profil doit avoir au moins une côte');
  }
 });
+
+test('phase 5 : construction côtière utilise le profil de carte du salon',()=>{
+ const r=new Room('Port archipel',2,false,'P','classic','archipelago');
+ r.phase='play';r.tick=10;r.P=[null,mk(1,'Alpha',true,null)];r.own=new Uint8Array(N);
+ r.owned=[null,new Set()];r.sm=new Map();r.ch=[];r.sdirty=false;r.P[1].gold=10000;
+ const k=r.coast.findIndex((v,i)=>v&&r.land[i]);
+ assert.ok(k>=0);
+ r.own[k]=1;r.owned[1].add(k);r.P[1].tiles=1;
+ assert.equal(r.build(r.P[1],1,k),true,'le port est accepté sur une côte du profil archipel');
+});
+test('phase 5 : le spawn automatique ne place aucun bot dans la mer du profil archipel',()=>{
+ const r=new Room('Bots archipel',4,false,'B','classic','archipelago');
+ r.begin();
+ try{
+  for(const p of r.P.slice(1))assert.ok(p.tiles>0,'chaque bot doit recevoir un territoire');
+  for(let k=0;k<N;k++)if(r.own[k])assert.equal(r.land[k],1,'aucune possession dans une case maritime');
+ }finally{clearInterval(r.timer)}
+});
