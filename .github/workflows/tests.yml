@@ -1,4 +1,4 @@
-name: Tests Flocko Wars
+name: Tests et paquet Flocko Wars
 on:
   push:
     branches: [main]
@@ -14,3 +14,13 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npm test
+      - name: Créer le ZIP de livraison
+        if: github.event_name == 'push'
+        run: zip -r Flocko-Wars-phase1.zip . -x ".git/*" "node_modules/*"
+      - name: Publier le ZIP en artefact
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Flocko-Wars-phase1
+          path: Flocko-Wars-phase1.zip
+          retention-days: 30
