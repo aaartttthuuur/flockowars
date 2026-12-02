@@ -1,22 +1,24 @@
 # Flocko Wars
 
-World-map territory conquest prototype with dynamically expanding hex territories and a real-time multiplayer lobby.
+Flocko Wars is a browser-based real-time world-conquest strategy game.
 
-## Frontend
-The static client is in `index.html`. It is hosted at https://flocko-wars.onrender.com.
+## Features
+- Procedurally tessellated world map with territory ownership and live borders
+- Solo campaign against rival AI factions
+- Multiplayer rooms, public discovery, private invite codes and ready checks
+- Real-time expansion, combat, troop deployment, economy and territory upgrades
+- Pan/zoom map controls and responsive command interface
 
-## Lobby server
-- Node.js + Express + Socket.IO
-- Public room discovery, invite codes, ready checks, host handoff and start validation
-- Health endpoint: `/health`
-
-## Local run
+## Run locally
 ```bash
 npm install
 npm start
-```
-The client currently targets `https://flocko-wars-server.onrender.com`.
+``
+Open http://localhost:3000.
 
-## Deploy
+## Render deployment
+- Web service: `npm install` / `npm start`
 - Static site: publish directory `.`, build command `echo "Flocko Wars ready"`
-- Web service: build command `npm install`, start command `npm start`, Node runtime.
+- The browser client connects to `https://flocko-wars-server.onrender.com`.
+
+This project is an independent implementation and is not affiliated with OpenFrontIO.
