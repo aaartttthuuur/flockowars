@@ -1,31 +1,44 @@
 # Flocko Wars
 
-Jeu de conquete de territoire multijoueur en temps reel sur une carte du monde (donnees Natural Earth, domaine public).
+Jeu de conquête de territoire multijoueur en temps réel sur une carte du monde originale, générée à partir de données Natural Earth (domaine public).
 
 ## Lancer en local
-    npm install
-    npm start        # http://localhost:3000
-
-## Deployer sur Render
-Cree un **Web Service** (pas un Static Site) depuis ce depot : build `npm install`, start `npm start`.
-Les WebSockets passent sur le meme port, rien d'autre a configurer.
-
-## Jouer
-- Choisis un pseudo, rejoins une partie publique, cree une partie privee (code) ou lance une partie solo.
-- Pendant la phase de depart, clique sur la carte pour poser ton point de depart.
-- Clique sur un territoire voisin (neutre ou ennemi) pour l attaquer. Deux curseurs : force d attaque, et répartition troupes / travailleurs (les travailleurs produisent de l or). Collines et montagnes ralentissent la conquête et la rendent plus coûteuse.
-- Molette ou pincement pour zoomer, glisser pour deplacer la carte.
-- Les places vides sont remplies par des bots. Il faut controler 60 % des terres pour gagner.
-
-## Structures (phase 2)
-Clique sur une de tes tuiles en jeu pour construire : Ville (+1500 de population max), Port (côte, or passif, bateaux en phase 3),
-Poste de défense (attaques x1,6 plus coûteuses dans 8 tuiles), Usine (trains vers les structures à moins de 30 tuiles, or en plus).
-Le prix de chaque type augmente de 35 % à chaque construction. Une structure conquise change de propriétaire.
-
-## Tests automatiques
 
 ```bash
-npm test
-```
+npm install
+npm start
+``
 
-La suite vérifie la carte et le relief, le plafond démographique, les attaques valides, le rejet des ratios et des attaques sans troupes, la protection de départ, la neutralisation des contre-attaques opposées et un handshake WebSocket réel avec réception de la carte initiale en binaire.
+Puis ouvrir http://localhost:3000.
+
+## Phase 1 — Économie et combat
+
+- Serveur autoritaire Node.js : le client envoie uniquement des intentions, jamais son nombre de troupes, ses ressources ou la propriété des cases.
+- Simulation à 10 ticks par seconde (100 ms).
+- Carte en grille avec terres, mers et trois reliefs simplifiés : plaine, collines et montagne.
+- Population partagée entre troupes et travailleurs, avec curseur de répartition et plafond qui dépend du territoire et des villes.
+- Les travailleurs produisent de l’or ; les troupes sont consommées lors des attaques.
+- Les fronts avancent de tuile en tuile. Le relief augmente le coût et ralentit la conquête ; les postes de défense renforcent localement les défenseurs.
+- Les contre-attaques opposées se neutralisent.
+- Choix d’un point de départ avec protection de 30 secondes contre les attaques entre joueurs.
+- Les changements de propriété sont envoyés en deltas binaires ; la carte initiale est envoyée en binaire.
+
+## Commandes
+
+```bash
+npm install
+npm test
+npm start
+``
+
+Les tests couvrent les calculs de population, les attaques valides, les ratios hors limites, les attaques sans troupes, la protection de départ, les contre-attaques, un scénario client WebSocket réel et un benchmark synthétique de 40 joueurs + 100 bots. Le benchmark mesure 30 ticks et vérifie p95 et maximum sous 50 ms.
+
+Le workflow GitHub Actions exécute les tests et produit un ZIP de livraison téléchargeable dans les artefacts du workflow (push sur `main`).
+
+## Déploiement
+
+Le déploiement Render est volontairement différé. Pour un Web Service Render : build `npm install`, start `npm start`. Le serveur HTTP et les WebSockets partagent le même port.
+
+## Licence et ressources
+
+Le code du jeu est original. Les données cartographiques utilisées sont Natural Earth, domaine public. Aucun code ni asset d’OpenFront n’est repris.
