@@ -16,7 +16,7 @@ const clean=s=>String(s||'').replace(/[<>&"'`]/g,'').trim().slice(0,16);
 const send=(ws,o)=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))};
 
 class Room{
- constructor(name,size,pub,code){this.id=nextId++;this.name=name;this.size=size;this.pub=pub;this.code=code;this.phase='lobby';this.clients=new Set();this.host=null;this.startAt=0;this.created=Date.now();this.sm=new Map();this.allies=new Map();this.invites=new Map()}
+ constructor(name,size,pub,code){this.id=nextId++;this.name=name;this.size=size;this.pub=pub;this.code=code;this.phase='lobby';this.clients=new Set();this.host=null;this.startAt=0;this.created=Date.now();this.sm=new Map();this.attacks=[];this.allies=new Map();this.invites=new Map()}
  humans(){return[...this.clients]}
  allied(a,b){return !!(this.allies.get(a)&&this.allies.get(a).has(b))}
  syncDiplomacy(){this.jb({t:'diplomacy',alliances:[...this.allies].flatMap(([a,set])=>[...set].filter(b=>a<b).map(b=>[a,b])),invites:[...this.invites].flatMap(([to,set])=>[...set].map(from=>[from,to])),humans:this.P.slice(1).filter(p=>p&&p.human).map(p=>p.id)})}
