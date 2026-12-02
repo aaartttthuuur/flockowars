@@ -141,9 +141,9 @@ test('client WebSocket : salon, spawn, validation serveur et attaque', async t =
   await new Promise(r=>setTimeout(r,650));
   assert.ok(me()[1] < afterCheat - 30,'une attaque valide retire les troupes engagées');
 
-  // Le serveur refuse explicitement les attaques sans unités, même si le client
-  // essaie d'injecter une quantité de troupes dans son message.
-  ws.send(JSON.stringify({t:'attack',target:0,ratio:1,troops:999999999}));
+  // Le client ne peut pas forcer une attaque hors ratio ni injecter des unités.
+  const afterValid = me()[1];
+  ws.send(JSON.stringify({t:'attack',target:0,ratio:1.5,troops:999999999}));
   await new Promise(r=>setTimeout(r,650));
-  assert.ok(me()[1] < afterCheat,'le champ troops du client ne remplace jamais l’état serveur');
+  assert.ok(Math.abs(me()[1] - afterValid) < 10,'les données de troupes envoyées par le client sont ignorées');
 });
